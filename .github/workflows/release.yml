@@ -42,12 +42,19 @@ jobs:
           $downloaded = $false
           try {
             gh release download --repo jason87216/folderatlas-rules --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --dir dist --clobber
-            if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz")) {
+            if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/manifest.json") -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz")) {
+              $manifest = Get-Content "dist/manifest.json" -Raw | ConvertFrom-Json
+              $entry = $manifest.artifacts | Where-Object { $_.file -eq "rules.windows.zh-TW.v1.json.gz" } | Select-Object -First 1
+              $actualHash = (Get-FileHash "dist/rules.windows.zh-TW.v1.json.gz" -Algorithm SHA256).Hash.ToLowerInvariant()
+              $actualSize = (Get-Item "dist/rules.windows.zh-TW.v1.json.gz").Length
+              if ($null -eq $entry -or $actualHash -ne $entry.sha256 -or $actualSize -ne $entry.gzip_bytes) {
+                throw "Rules bundle integrity check failed against manifest.json (hash/size mismatch)."
+              }
               $downloaded = $true
-              Write-Output "Downloaded rules bundle from latest folderatlas-rules Release."
+              Write-Output "Downloaded and verified SHA-256 of rules bundle from latest folderatlas-rules Release."
             }
           } catch {
-            Write-Output "No release found yet; falling back to building from folderatlas-rules source."
+            Write-Output "Skipping release download ($($_.Exception.Message)); falling back to building from folderatlas-rules source."
           }
           if (-not $downloaded) {
             python -m pip install --upgrade pip
