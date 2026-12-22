@@ -1,0 +1,15 @@
+# .NET / WPF Desktop App
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Local User Data & Credentials (NEVER commit)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+.env
+*.local.json

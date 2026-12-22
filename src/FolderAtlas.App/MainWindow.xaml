@@ -1,0 +1,561 @@
+<Window x:Class="FolderAtlas.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:FolderAtlas.App.ViewModels"
+        xmlns:views="clr-namespace:FolderAtlas.App.Views"
+        xml:lang="zh-TW" Title="{StaticResource App.Title}"
+        Width="1280" Height="720" MinWidth="1024" MinHeight="640" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
+        FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+    </Window.InputBindings>
+    <Window.Resources>
+        <!-- 沒有規則說明、也沒有本機線索時，第二行才用 AI 說明補位 -->
+        <Style x:Key="AiLine" TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AiSummaryLine}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding RuleName, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding ProbeHit, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 個人區、搜尋、所有備註、失聯：左邊用途、右邊備註 -->
+        <DataTemplate x:Key="PersonalEntry">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" />
+                    <ColumnDefinition Width="11*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="10*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TypeIcon" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="18"
+                           Foreground="{StaticResource Text.Secondary}" Text="&#xE8A5;" />
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Grid HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"
+                                   VerticalAlignment="Center" />
+                        <ContentControl x:Name="Light" Grid.Column="1" Focusable="False" Margin="8,0,0,0" Content="{Binding SafetyLight}"
+                                        ContentTemplate="{StaticResource SafetyPill}"
+                                        Visibility="{Binding HasLight, Converter={StaticResource ShowWhen}}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource Text.Line}" Text="{Binding Converter={StaticResource EntrySummary}}"
+                               ToolTip="{Binding Converter={StaticResource EntrySummary}}"
+                               Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ShowWhen}}" />
+                    <TextBlock Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
+                        <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock x:Name="Location" Style="{StaticResource Text.Line}" Foreground="{StaticResource Text.Tertiary}"
+                               ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
+                        <Run x:Name="LocationPrefix" /><Run Text="{Binding Path, Mode=OneWay, Converter={StaticResource DisplayPath}}" />
+                    </TextBlock>
+                    <ContentControl x:Name="Badges" Focusable="False" Margin="0,3,0,0" Content="{Binding}"
+                                    ContentTemplate="{StaticResource StateBadges}" Visibility="Collapsed" />
+                </StackPanel>
+
+                <Grid Grid.Column="3">
+                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel x:Name="Note" VerticalAlignment="Center">
+                        <TextBlock x:Name="NoteLine" Style="{StaticResource Text.Line}" FontSize="13" LineHeight="20"
+                                   Foreground="{StaticResource Text.Primary}" Text="{Binding NotePreview}" ToolTip="{Binding NoteText}"
+                                   Visibility="{Binding NotePreview, Converter={StaticResource ShowWhen}}" />
+                        <ItemsControl ItemsSource="{Binding Tags}" Focusable="False" MaxHeight="24" ClipToBounds="True"
+                                      Visibility="{Binding Tags, Converter={StaticResource ShowWhen}}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Note.Background}" BorderBrush="{StaticResource Note.Border}"
+                                            BorderThickness="1" CornerRadius="10" Padding="8,1" Margin="0,2,5,0">
+                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Accent}" MaxWidth="140"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button x:Name="Write" Style="{StaticResource Button.Write}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                            Margin="-8,0,0,0" IsTabStop="False" Visibility="Hidden" Click="WriteNoteClick"
+                            ToolTip="{StaticResource Entry.WriteNote.Tip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="13" Margin="0,0,6,0" />
+                            <TextBlock Text="{StaticResource Entry.WriteNote}" FontSize="13" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Center"
+                            IsTabStop="False" FontSize="13" Padding="10,3" Click="RebindClick" Content="{StaticResource Entry.Rebind}"
+                            Visibility="{Binding IsMissing, Converter={StaticResource ShowWhen}}" />
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                    <Setter TargetName="TypeIcon" Property="Text" Value="&#xE8B7;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.CurrentView, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Folder">
+                    <Setter TargetName="Location" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsReparsePoint}" Value="True">
+                    <Setter TargetName="Badges" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCloudPlaceholder}" Value="True">
+                    <Setter TargetName="Badges" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                    <Setter TargetName="Badges" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="LocationPrefix" Property="Text" Value="{StaticResource Entry.MissingPath}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding HasNote}" Value="False" />
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Write" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding HasNote}" Value="False" />
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Write" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- 軟體區：先看懂是什麼，備註收成小鉛筆 -->
+        <DataTemplate x:Key="SoftwareEntry">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" />
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="40" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TypeIcon" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="18"
+                           Foreground="{StaticResource Text.Secondary}" Text="&#xE8A5;" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                    <TextBlock Style="{StaticResource Text.Line}"
+                               Text="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
+                               ToolTip="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
+                               Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ShowWhen}}" />
+                    <TextBlock x:Name="AiText" Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
+                        <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource StateBadges}" />
+                    <ContentControl x:Name="Light" Focusable="False" Content="{Binding SafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
+                </StackPanel>
+                <Button x:Name="Pencil" Grid.Column="3" Style="{StaticResource Button.Icon}" HorizontalAlignment="Right" IsTabStop="False"
+                        Click="WriteNoteClick" ToolTip="{StaticResource Entry.WriteNote.Tip}"
+                        AutomationProperties.Name="{StaticResource Entry.WriteNote}">
+                    <Grid Width="24" Height="24">
+                        <TextBlock x:Name="PencilIcon" Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="14"
+                                   Foreground="{StaticResource Text.Tertiary}" />
+                        <Ellipse x:Name="NoteDot" Width="8" Height="8" Fill="{StaticResource Accent}" HorizontalAlignment="Right"
+                                 VerticalAlignment="Top" Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                    <Setter TargetName="TypeIcon" Property="Text" Value="&#xE8B7;" />
+                    <Setter TargetName="AiText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFolder}" Value="False">
+                    <Setter TargetName="Light" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsReparsePoint}" Value="True">
+                    <Setter TargetName="Light" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasNote}" Value="True">
+                    <Setter TargetName="PencilIcon" Property="Foreground" Value="{StaticResource Accent}" />
+                    <Setter TargetName="NoteDot" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Pencil" Property="ToolTip" Value="{Binding NoteText}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding HasNote}" Value="True" />
+                        <Condition Binding="{Binding NotePreview}" Value="" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Pencil" Property="ToolTip" Value="{StaticResource Entry.TagsOnly}" />
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HotspotEntry">
+            <Button Command="{Binding Command}" ToolTip="{Binding Path}" Style="{StaticResource Button.Nav}">
+                <Button.Tag>
+                    <MultiBinding Converter="{StaticResource IsCurrentLocation}">
+                        <Binding Path="Path" />
+                        <Binding Path="DataContext.CurrentPath" RelativeSource="{RelativeSource AncestorType=Window}" />
+                        <Binding Path="DataContext.CurrentView" RelativeSource="{RelativeSource AncestorType=Window}" />
+                    </MultiBinding>
+                </Button.Tag>
+                <DockPanel>
+                    <TextBlock x:Name="HotspotIcon" Style="{StaticResource Icon}" FontWeight="Normal" Margin="0,0,10,0" Text="&#xE8B7;" />
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Key}" Value="Downloads"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE896;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Key}" Value="Desktop"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE7F4;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Key}" Value="Documents"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE8A5;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Key}" Value="UserProfile"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE77B;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Key}" Value="LocalAppData"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE770;" /></DataTrigger>
+                <DataTrigger Binding="{Binding Key}" Value="RoamingAppData"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE895;" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="Shell" SizeChanged="FitColumns">
+        <!-- 服務載入完成前 -->
+        <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{StaticResource App.Loading}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <Grid x:Name="Columns">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Hidden" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NavColumn" Width="220" MinWidth="200" MaxWidth="300" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition x:Name="ListColumn" MinWidth="440" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition x:Name="InspectorColumn" Width="360" MinWidth="320" MaxWidth="520" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左側導覽 -->
+            <DockPanel Background="{StaticResource Nav.Background}">
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Border.Subtle}" BorderThickness="0,1,0,0" Padding="8,6">
+                    <Button x:Name="SettingsButton" Style="{StaticResource Button.Nav}" Command="{Binding OpenSettingsCommand}"
+                            ToolTip="{StaticResource Nav.Settings.Tip}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,10,0" />
+                            <TextBlock Text="{StaticResource Nav.Settings}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel Margin="8,14,8,16">
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,0,0,4" Text="{StaticResource Nav.Personal}" />
+                        <ItemsControl ItemsSource="{Binding PersonalHotspots}" ItemTemplate="{StaticResource HotspotEntry}" Focusable="False" />
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding PickFolderCommand}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" Margin="0,0,10,0" />
+                                <TextBlock Text="{StaticResource Nav.PickFolder}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Button>
+
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{StaticResource Nav.Software}" />
+                        <ItemsControl ItemsSource="{Binding SoftwareHotspots}" ItemTemplate="{StaticResource HotspotEntry}" Focusable="False" />
+
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="12,16,0,4" Text="{StaticResource Nav.Notes}" />
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding ShowAllNotesCommand}"
+                                Tag="{Binding CurrentView, Converter={StaticResource EqualTo}, ConverterParameter={x:Static vm:AtlasView.AllNotes}}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Icon}" FontWeight="Normal" Text="&#xE70B;" Margin="0,0,10,0" />
+                                <TextBlock Text="{StaticResource Nav.AllNotes}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding ShowMissingNotesCommand}"
+                                ToolTip="{StaticResource Nav.MissingNotes.Tip}"
+                                Tag="{Binding CurrentView, Converter={StaticResource EqualTo}, ConverterParameter={x:Static vm:AtlasView.MissingNotes}}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Icon}" FontWeight="Normal" Text="&#xE71B;" Margin="0,0,10,0" />
+                                <TextBlock Text="{StaticResource Nav.MissingNotes}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Button>
+
+                        <StackPanel Orientation="Horizontal" Margin="12,16,0,8">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8EC;" FontSize="12" Margin="0,0,6,0"
+                                       Foreground="{StaticResource Text.Secondary}" />
+                            <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Nav.Tags}" />
+                        </StackPanel>
+                        <ItemsControl x:Name="TagList" ItemsSource="{Binding TagFilters}" Focusable="False" Margin="12,0,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Button.Chip}" Command="{Binding Command}" Tag="{Binding IsSelected}"
+                                            ToolTip="{StaticResource Nav.Tags.Tip}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Tag}" MaxWidth="120" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Count}" Margin="6,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,8,0" Text="{StaticResource Nav.Tags.Empty}"
+                                   Visibility="{Binding HasItems, ElementName=TagList, Converter={StaticResource HideWhen}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+            <GridSplitter Grid.Column="1" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{StaticResource Nav.Splitter}" />
+
+            <!-- 中間瀏覽區 -->
+            <DockPanel Grid.Column="2" Margin="11,14,11,0">
+                <!-- 搜尋 -->
+                <DockPanel DockPanel.Dock="Top">
+                    <Border DockPanel.Dock="Right" Background="{StaticResource Accent}" CornerRadius="13" Height="26" Margin="8,0,0,0"
+                            TextElement.Foreground="{StaticResource Text.OnAccent}"
+                            Visibility="{Binding SelectedTag, Converter={StaticResource ShowWhen}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Margin="12,0,0,0" FontSize="12" MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                <Run Text="{StaticResource Search.TagPrefix}" /><Run Text="{Binding SelectedTag, Mode=OneWay}" />
+                            </TextBlock>
+                            <Button Width="24" Height="24" MinHeight="24" FontSize="9" Margin="2,0" Content="&#xE711;"
+                                    Command="{Binding ClearTagCommand}" ToolTip="{StaticResource Search.ClearTag}"
+                                    AutomationProperties.Name="{StaticResource Search.ClearTag}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+                                        <Setter Property="FontFamily" Value="{StaticResource Font.Icon}" />
+                                        <Setter Property="Padding" Value="0" />
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <Grid>
+                        <TextBox x:Name="SearchBox" Style="{StaticResource Input}" Padding="34,6,34,6" MinHeight="36"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Tag="{StaticResource Search.Placeholder}"
+                                 AutomationProperties.Name="{StaticResource Search.Placeholder}" />
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="14" HorizontalAlignment="Left" Margin="13,0,0,0"
+                                   IsHitTestVisible="False" Foreground="{StaticResource Text.Secondary}" />
+                        <Button Style="{StaticResource Button.Icon}" Width="28" Height="28" MinHeight="28" FontSize="11" Content="&#xE711;"
+                                HorizontalAlignment="Right" Margin="0,0,4,0" Click="ClearSearchClick"
+                                ToolTip="{StaticResource Search.Clear}" AutomationProperties.Name="{StaticResource Search.Clear}"
+                                Visibility="{Binding SearchText, Converter={StaticResource ShowWhen}}" />
+                    </Grid>
+                </DockPanel>
+
+                <!-- 路徑列 -->
+                <DockPanel DockPanel.Dock="Top" Margin="0,8,0,6" MinHeight="40">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentView}" Value="Folder"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <Button Style="{StaticResource Button.Icon}" Content="&#xE74A;" Command="{Binding UpCommand}" VerticalAlignment="Top" Margin="0,4,4,0"
+                            ToolTip="{StaticResource Path.Up}" AutomationProperties.Name="{StaticResource Path.Up}"
+                            ToolTipService.ShowOnDisabled="True" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding OpenInExplorerCommand}"
+                            VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.OpenExplorer.Tip}"
+                            Content="{StaticResource Path.OpenExplorer}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
+                            VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.Refresh}"
+                            AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                    <!-- 最多顯示兩行，較深的路徑先看到目前位置，往上捲可回到前面 -->
+                    <ScrollViewer MaxHeight="56" Margin="0,6,0,0" VerticalAlignment="Top" Focusable="False" ScrollChanged="BreadcrumbsChanged"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="Separator" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="9"
+                                                   Foreground="{StaticResource Text.Tertiary}" />
+                                        <Button Style="{StaticResource Button.Crumb}" Command="{Binding Command}"
+                                                ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
+                                            <TextBlock Text="{Binding Title, Converter={StaticResource DisplayPath}}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                            <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <!-- 備註視圖標題 -->
+                <DockPanel DockPanel.Dock="Top" Margin="2,14,0,10">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentView}" Value="Folder"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
+                            VerticalAlignment="Top" ToolTip="{StaticResource Path.Refresh}" AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                    <StackPanel>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                                    <Setter Property="Text" Value="{StaticResource View.AllNotes.Title}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource View.Missing.Title}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{StaticResource View.Search.Title}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Margin="0,4,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                    <Setter Property="Text" Value="{StaticResource View.AllNotes.Description}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource View.Missing.Description}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding CurrentView}" Value="Search"><Setter Property="Text" Value="{StaticResource View.Search.Description}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- 錯誤提示 -->
+                <Border DockPanel.Dock="Top" Background="{StaticResource Light.Red.Background}" BorderBrush="{StaticResource Light.Red.Border}"
+                        BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,2,0,8"
+                        Visibility="{Binding ErrorMessage, Converter={StaticResource ShowWhen}}">
+                    <TextBlock Style="{StaticResource Text.Body}" Foreground="{StaticResource Light.Red.Text}" Text="{Binding ErrorMessage}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </Border>
+
+                <!-- 清單 -->
+                <Border Background="{StaticResource Card.Background}" BorderBrush="{StaticResource Border.Subtle}" BorderThickness="1,1,1,0"
+                        CornerRadius="8,8,0,0">
+                    <DockPanel>
+                        <ProgressBar DockPanel.Dock="Top" Height="2" Margin="8,0" IsIndeterminate="{Binding IsBusy}" BorderThickness="0"
+                                     Background="Transparent" Foreground="{StaticResource Accent}">
+                            <ProgressBar.Style>
+                                <Style TargetType="ProgressBar">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ProgressBar.Style>
+                        </ProgressBar>
+                        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Border.Subtle}" BorderThickness="0,0,0,1" Padding="12,4,24,6"
+                                Visibility="{Binding HasItems, ElementName=EntryList, Converter={StaticResource ShowWhen}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="11*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="10*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Style="{StaticResource Text.Line}">
+                                    <Run Text="{StaticResource List.Header.Item}" /><Run Text="{StaticResource List.CountPrefix}" /><Run
+                                         Text="{Binding Items.Count, ElementName=EntryList, Mode=OneWay}" /><Run Text="{StaticResource List.CountSuffix}" />
+                                </TextBlock>
+                                <TextBlock Grid.Column="3" Text="{StaticResource List.Header.Note}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Zone}" Value="SystemSoftware"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                        <Grid>
+                            <ListBox x:Name="EntryList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                                     MouseDoubleClick="EntryDoubleClick" ItemContainerStyle="{StaticResource EntryRow}" TextSearch.TextPath="DisplayName"
+                                     Background="Transparent" BorderThickness="0" Padding="0" FocusVisualStyle="{x:Null}"
+                                     AutomationProperties.Name="{StaticResource List.Name}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.CanContentScroll="True"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                     VirtualizingPanel.ScrollUnit="Pixel">
+                                <ListBox.Style>
+                                    <Style TargetType="ListBox">
+                                        <Setter Property="ItemTemplate" Value="{StaticResource PersonalEntry}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Zone}" Value="SystemSoftware">
+                                                <Setter Property="ItemTemplate" Value="{StaticResource SoftwareEntry}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ListBox.Style>
+                            </ListBox>
+
+                            <!-- 空白狀態 -->
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="24">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding HasItems, ElementName=EntryList}" Value="False" />
+                                                    <Condition Binding="{Binding IsBusy}" Value="False" />
+                                                    <Condition Binding="{Binding ErrorMessage}" Value="{x:Null}" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock FontSize="32" Foreground="{StaticResource Accent}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                            <Setter Property="Text" Value="&#xE8B7;" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="&#xE70B;" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="&#xE71B;" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="&#xE721;" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock x:Name="EmptyTitle" FontSize="16" TextAlignment="Center" Margin="0,16,0,6">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
+                                            <Setter Property="Text" Value="{StaticResource Empty.Folder.Title}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Title}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Title}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock TextAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                            <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                                            <Setter Property="Text" Value="{StaticResource Empty.Folder.Description}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Description}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Description}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Center" Margin="0,16,0,0"
+                                        Command="{Binding ClearFiltersCommand}" Content="{StaticResource Empty.ClearFilters}"
+                                        Visibility="{Binding HasFilters, Converter={StaticResource ShowWhen}}" />
+                            </StackPanel>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="3" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{StaticResource Inspector.Splitter}" />
+            <views:InspectorPanel x:Name="Details" Grid.Column="4" DataContext="{Binding Inspector}" />
+        </Grid>
+    </Grid>
+</Window>
