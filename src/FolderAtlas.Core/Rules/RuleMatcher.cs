@@ -110,40 +110,50 @@ public sealed class RuleMatcher
         if (_fs.IsReparse(path)) return new(path, SafetyLight.White, "REPARSE_SKIPPED", SkippedReason: "reparse_point");
 
         var direct = Direct(path);
+        var allIds = direct.Select(c => c.Rule.Id).ToArray();
         if (IsHardProtected(path, _hardRoots))
             return new(path, SafetyLight.Red, "HARD_PROTECTED", direct.Count == 0 ? null : Best(direct, true).Rule)
             {
-                AllMatchedRuleIds = direct.Select(c => c.Rule.Id).ToArray()
+                AllMatchedRuleIds = allIds
             };
-        if (direct.Count > 0)
+
+        Candidate? winner = direct.Count > 0 ? Best(direct) : null;
+        string[] conflicts = winner != null && direct.Any(c => c.Result.Light != winner.Result.Light)
+            ? direct.Select(c => $"{c.Rule.Id}({c.Result.Light.ToString().ToLowerInvariant()})").ToArray()
+            : [];
+
+        if (winner is null || winner.Result.Light != SafetyLight.Red)
         {
-            var winner = Best(direct);
-            return new(path, winner.Result.Light, winner.Result.ReasonCode, winner.Rule)
+            string? hint = null;
+            for (var parent = ParentOf(path); parent != null; parent = ParentOf(parent))
             {
-                AllMatchedRuleIds = direct.Select(c => c.Rule.Id).ToArray(),
-                Conflicts = direct.Any(c => c.Result.Light != winner.Result.Light)
-                    ? direct.Select(c => $"{c.Rule.Id}({c.Result.Light.ToString().ToLowerInvariant()})").ToArray() : []
-            };
+                var candidates = Direct(parent);
+                if (candidates.Count == 0) continue;
+                var reds = candidates.Where(c => c.Result.Light == SafetyLight.Red && c.Rule.AppliesTo == "subtree").ToList();
+                if (reds.Count > 0)
+                {
+                    var rule = Best(reds).Rule;
+                    return new(path, SafetyLight.Red, "INHERITED_RED_SUBTREE", rule, rule.Id)
+                    {
+                        AllMatchedRuleIds = allIds,
+                        Conflicts = conflicts
+                    };
+                }
+                if (winner != null || hint != null) continue;
+                var best = Best(candidates);
+                var name = best.Rule.Text.Name.Length == 0 ? best.Rule.Id : best.Rule.Text.Name;
+                hint = best.Result.Light == SafetyLight.Green
+                    ? $"請整包處理上層：{name}（{best.Rule.Id}）"
+                    : $"位於 {name}（{best.Result.Light.ToString().ToLowerInvariant()}）內，本層無直接規則";
+            }
+            if (winner is null)
+                return new(path, SafetyLight.White, "NO_RULE", ParentHint: hint);
         }
 
-        string? hint = null;
-        for (var parent = ParentOf(path); parent != null; parent = ParentOf(parent))
+        return new(path, winner.Result.Light, winner.Result.ReasonCode, winner.Rule)
         {
-            var candidates = Direct(parent);
-            if (candidates.Count == 0) continue;
-            var reds = candidates.Where(c => c.Result.Light == SafetyLight.Red && c.Rule.AppliesTo == "subtree").ToList();
-            if (reds.Count > 0)
-            {
-                var rule = Best(reds).Rule;
-                return new(path, SafetyLight.Red, "INHERITED_RED_SUBTREE", rule, rule.Id);
-            }
-            if (hint != null) continue;
-            var best = Best(candidates);
-            var name = best.Rule.Text.Name.Length == 0 ? best.Rule.Id : best.Rule.Text.Name;
-            hint = best.Result.Light == SafetyLight.Green
-                ? $"請整包處理上層：{name}（{best.Rule.Id}）"
-                : $"位於 {name}（{best.Result.Light.ToString().ToLowerInvariant()}）內，本層無直接規則";
-        }
-        return new(path, SafetyLight.White, "NO_RULE", ParentHint: hint);
+            AllMatchedRuleIds = allIds,
+            Conflicts = conflicts
+        };
     }
 }

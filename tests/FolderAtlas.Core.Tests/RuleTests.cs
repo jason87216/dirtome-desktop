@@ -56,17 +56,24 @@ public class RuleTests
         Assert.Throws<InvalidDataException>(() => RuleBundleLoader.Load(Json.Replace("[\"**/Cache\"]", paths)));
 
     [Fact]
-    public void SpecificityAndDirectMatchWinBeforeInheritance()
+    public void SpecificityTieBreakAndRedSubtreeOverridesLooserDirectMatch()
     {
         Rule Pattern(string id, string pattern) => Green with { Id = id, Match = Green.Match with { Paths = [pattern] } };
-        var red = Pattern("app.red", "D:/Test") with { AppliesTo = "subtree", Facts = new("system", "true", "unknown") };
+        var red = Pattern("app.red", "D:/Protected") with { AppliesTo = "subtree", Facts = new("system", "true", "unknown") };
         var matcher = new RuleMatcher([red, Green, Pattern("a.suffix", "**/Test/Cache"),
             Pattern("a.wild", "D:/*/C?che"), Pattern("z.anchor", "D:/Test/C?che"), Pattern("b.anchor", "D:/Test/C?che")],
             Folders, new MemoryFileSystemView());
         var winner = matcher.Evaluate("d:/TEST/CACHE");
         Assert.Equal("b.anchor", winner.PrimaryRule?.Id);
         Assert.Equal(5, winner.AllMatchedRuleIds.Count);
-        Assert.Equal("INHERITED_RED_SUBTREE", matcher.Evaluate("D:/Test/Other").ReasonCode);
+
+        var overridden = matcher.Evaluate("D:/Protected/Cache");
+        Assert.Equal(SafetyLight.Red, overridden.Light);
+        Assert.Equal("INHERITED_RED_SUBTREE", overridden.ReasonCode);
+        Assert.Equal("app.red", overridden.InheritedFrom);
+        Assert.Contains("app.cache", overridden.AllMatchedRuleIds);
+
+        Assert.Equal("INHERITED_RED_SUBTREE", matcher.Evaluate("D:/Protected/Other").ReasonCode);
         Assert.Equal("HARD_PROTECTED", matcher.Evaluate("D:/Profiles").ReasonCode);
         Assert.Equal("NO_RULE", matcher.Evaluate("D:/Profiles2").ReasonCode);
     }
