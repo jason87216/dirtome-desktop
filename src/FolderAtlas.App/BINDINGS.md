@@ -51,6 +51,8 @@
 - 文案在 `Resources/Strings.zh-TW.xaml`，色彩與控制項樣式在 `Themes/Theme.xaml`。兩者合併成同一個資源字典，鍵不可重名：建置不會報錯，執行時才會出錯。
 - 新增 ReasonCode 時，在文案檔補上 `Reason.<代碼>`；找不到時顯示 `Reason.Unknown`。
 - 快捷鍵集中在 `MainWindow.xaml.cs` 的 `HandleShortcut`（Ctrl+S 仍在 XAML）。右側面板在 `Views/InspectorPanel.xaml`，由上到下是標題、失聯提醒、用途說明（含 AI 說明與提問面板）、我的備註。設定視窗在 `Views/SettingsWindow.xaml`。
+- 中間欄由上到下是搜尋、路徑列（含釘選按鈕）、排序與隱藏項目（`DisplayBar`，只在 Folder 顯示）、清單。中間欄不到 600 寬時，釘選按鈕只留圖釘；隱藏筆數提示放不下時會省略後半段。
+- 清單列的時間與大小共用 `Theme.xaml` 的 `EntryFacts`，隱藏標記共用 `HiddenMark`。
 
 ## 主視窗與設定視窗接線
 
@@ -101,4 +103,21 @@ model.SettingsRequested += (_, _) =>
 | `CustomRulesFilePath`、`PickCustomRulesCommand`、`ResetCustomRulesCommand` | 雙向可空路徑、選擇 .json.gz、重設為預設來源。變更路徑後儲存會自動載入。 |
 | `ReloadRulesCommand` | 立即讀取目前選擇的來源並刷新清單，設定檔仍由儲存命令寫入。 |
 | `DataDirectoryPath`、`DatabasePath`、`OpenDataFolderCommand` | 唯讀資料夾和資料庫完整路徑，按鈕開啟資料夾。 |
+| `ShowHiddenFiles`、`DefaultSortField`、`DefaultSortDescending`、`SortDownloadsByModifiedDesc` | 雙向瀏覽與顯示偏好。`DefaultSortField` 為列舉 `FolderAtlas.Core.Settings.EntrySortField`（`Name`、`Modified`、`Size`、`Type`）。 |
 | `SaveCommand`、`StatusMessage`、`HasUnsavedChanges`、`CanEdit` | 儲存設定與新金鑰、可空操作提示、是否有變更及是否可編輯。輸入區 IsEnabled 綁 CanEdit，保存與測試期間停用。 |
+
+## 瀏覽顯示調整與側邊欄釘選（MainViewModel / AtlasEntryViewModel）
+
+- **排序（僅在 `CurrentView == Folder` 套用，資料夾永遠排在檔案前）**：
+  - `SortField`（`EntrySortField` 雙向）、`SortDescending`（`bool` 雙向）。
+  - `SetSortFieldCommand`：傳入 `EntrySortField` 或字串（`Name` / `Modified` / `Size` / `Type`）；點擊目前欄位切換升降冪，點擊新欄位切換欄位（`Modified`/`Size` 預設降冪、`Name`/`Type` 預設升冪）。
+  - `ToggleSortDirectionCommand`：切換升冪／降冪。
+  - 進入「下載」目錄且 `SortDownloadsByModifiedDesc` 為 true 時，自動預設依「修改時間（最新在上）」排序。
+- **隱藏項目開關**：
+  - `ShowHiddenFiles`（雙向，切換會立即寫入 `settings.json` 並即時更新清單）、`ToggleHiddenFilesCommand`。
+  - `HiddenItemCount`（唯讀整數）：目前資料夾被隱藏的項目數（開啟顯示隱藏檔或非資料夾視圖時為 0）。
+- **項目時間與大小（`AtlasEntryViewModel`）**：
+  - `LastModifiedUtc`（`DateTimeOffset?`，轉本地時間顯示）、`FileSizeBytes`（`long?`，**僅單一檔案有值，資料夾恆為 null**，絕不自動遞迴計算資料夾大小）、`IsHidden`（`bool`）、`FileExtension`（`string`）。
+- **常用資料夾釘選（存於 `settings.json`）**：
+  - `PinnedHotspots`（`IReadOnlyList<HotspotItemViewModel>`）：每項提供 `Title`、`Path`、`Command`（導覽）與 `RemoveCommand`（從側邊欄移除，不動資料夾與備註）。
+  - `CanPinCurrentFolder`（唯讀布林，內建熱區為 false）、`IsCurrentFolderPinned`（唯讀布林）、`TogglePinCurrentFolderCommand`（釘選／取消釘選目前資料夾）、`AddPinnedFolderCommand`（選擇資料夾並釘選＋進入）、`UnpinFolderCommand`（傳入路徑字串移除釘選）。

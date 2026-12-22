@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FolderAtlas.Core/FolderAtlas.Core.csproj" />
+    <ProjectReference Include="../../src/FolderAtlas.Cli/FolderAtlas.Cli.csproj" />
     <!-- Exercise the platform-independent binding logic without loading WPF. -->
     <Compile Include="../../src/FolderAtlas.App/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)" />
     <Compile Include="../../src/FolderAtlas.App/Services/IPlatformShellService.cs" Link="Services/IPlatformShellService.cs" />

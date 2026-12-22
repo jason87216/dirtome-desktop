@@ -1,6 +1,8 @@
 <Window x:Class="FolderAtlas.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:s="clr-namespace:FolderAtlas.Core.Settings;assembly=FolderAtlas.Core"
         xmlns:vm="clr-namespace:FolderAtlas.App.ViewModels"
         xmlns:views="clr-namespace:FolderAtlas.App.Views"
         xml:lang="zh-TW" Title="{StaticResource App.Title}"
@@ -34,10 +36,11 @@
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <Grid HorizontalAlignment="Left">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"
                                    VerticalAlignment="Center" />
-                        <ContentControl x:Name="Light" Grid.Column="1" Focusable="False" Margin="8,0,0,0" Content="{Binding SafetyLight}"
+                        <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
+                        <ContentControl x:Name="Light" Grid.Column="2" Focusable="False" Margin="8,0,0,0" Content="{Binding SafetyLight}"
                                         ContentTemplate="{StaticResource SafetyPill}"
                                         Visibility="{Binding HasLight, Converter={StaticResource ShowWhen}}" />
                     </Grid>
@@ -51,6 +54,7 @@
                                ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
                         <Run x:Name="LocationPrefix" /><Run Text="{Binding Path, Mode=OneWay, Converter={StaticResource DisplayPath}}" />
                     </TextBlock>
+                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource EntryFacts}" />
                     <ContentControl x:Name="Badges" Focusable="False" Margin="0,3,0,0" Content="{Binding}"
                                     ContentTemplate="{StaticResource StateBadges}" Visibility="Collapsed" />
                 </StackPanel>
@@ -91,6 +95,9 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsFolder}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Text" Value="&#xE8B7;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter TargetName="TypeIcon" Property="Opacity" Value="0.5" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding DataContext.CurrentView, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Folder">
                     <Setter TargetName="Location" Property="Visibility" Value="Collapsed" />
@@ -134,7 +141,11 @@
                 <TextBlock x:Name="TypeIcon" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="18"
                            Foreground="{StaticResource Text.Secondary}" Text="&#xE8A5;" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                    <Grid HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
+                    </Grid>
                     <TextBlock Style="{StaticResource Text.Line}"
                                Text="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
                                ToolTip="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
@@ -142,6 +153,7 @@
                     <TextBlock x:Name="AiText" Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
                         <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
                     </TextBlock>
+                    <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource EntryFacts}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource StateBadges}" />
@@ -162,6 +174,9 @@
                 <DataTrigger Binding="{Binding IsFolder}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Text" Value="&#xE8B7;" />
                     <Setter TargetName="AiText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter TargetName="TypeIcon" Property="Opacity" Value="0.5" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsFolder}" Value="False">
                     <Setter TargetName="Light" Property="Visibility" Value="Collapsed" />
@@ -207,6 +222,33 @@
                 <DataTrigger Binding="{Binding Key}" Value="RoamingAppData"><Setter TargetName="HotspotIcon" Property="Text" Value="&#xE895;" /></DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <!-- 使用者釘選的資料夾：滑鼠移入或鍵盤移到這一列時，才出現移除按鈕 -->
+        <DataTemplate x:Key="PinnedEntry">
+            <Grid x:Name="PinnedRow" Background="Transparent">
+                <Button Command="{Binding Command}" Style="{StaticResource Button.Nav}" Padding="12,0,36,0"
+                        ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}" AutomationProperties.Name="{Binding Title}">
+                    <Button.Tag>
+                        <MultiBinding Converter="{StaticResource IsCurrentLocation}">
+                            <Binding Path="Path" />
+                            <Binding Path="DataContext.CurrentPath" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            <Binding Path="DataContext.CurrentView" RelativeSource="{RelativeSource AncestorType=Window}" />
+                        </MultiBinding>
+                    </Button.Tag>
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource Icon}" FontWeight="Normal" Margin="0,0,10,0" Text="&#xE718;" />
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Button>
+                <Button x:Name="Unpin" Style="{StaticResource Button.Icon}" Width="26" Height="26" MinHeight="26" FontSize="10" Margin="0,0,6,0"
+                        HorizontalAlignment="Right" Content="&#xE711;" Command="{Binding RemoveCommand}" Visibility="Hidden"
+                        ToolTip="{StaticResource Nav.Unpin.Tip}" AutomationProperties.Name="{StaticResource Nav.Unpin}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="PinnedRow" Property="IsMouseOver" Value="True"><Setter TargetName="Unpin" Property="Visibility" Value="Visible" /></Trigger>
+                <Trigger SourceName="PinnedRow" Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Unpin" Property="Visibility" Value="Visible" /></Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid x:Name="Shell" SizeChanged="FitColumns">
@@ -233,7 +275,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="NavColumn" Width="220" MinWidth="200" MaxWidth="300" />
                 <ColumnDefinition Width="5" />
-                <ColumnDefinition x:Name="ListColumn" MinWidth="440" />
+                <ColumnDefinition x:Name="ListColumn" MinWidth="460" />
                 <ColumnDefinition Width="5" />
                 <ColumnDefinition x:Name="InspectorColumn" Width="360" MinWidth="320" MaxWidth="520" />
             </Grid.ColumnDefinitions>
@@ -253,9 +295,16 @@
                     <StackPanel Margin="8,14,8,16">
                         <TextBlock Style="{StaticResource Text.Label}" Margin="12,0,0,4" Text="{StaticResource Nav.Personal}" />
                         <ItemsControl ItemsSource="{Binding PersonalHotspots}" ItemTemplate="{StaticResource HotspotEntry}" Focusable="False" />
-                        <Button Style="{StaticResource Button.Nav}" Command="{Binding PickFolderCommand}">
+                        <ItemsControl x:Name="PinnedList" ItemsSource="{Binding PinnedHotspots}" ItemTemplate="{StaticResource PinnedEntry}" Focusable="False" />
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding AddPinnedFolderCommand}" ToolTip="{StaticResource Nav.AddPinned.Tip}">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE710;" Margin="0,0,10,0" />
+                                <TextBlock Text="{StaticResource Nav.AddPinned}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{StaticResource Button.Nav}" Command="{Binding PickFolderCommand}" ToolTip="{StaticResource Nav.PickFolder.Tip}">
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" Margin="0,0,10,0" />
                                 <TextBlock Text="{StaticResource Nav.PickFolder}" VerticalAlignment="Center" />
                             </DockPanel>
                         </Button>
@@ -307,7 +356,7 @@
             <GridSplitter Grid.Column="1" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="{StaticResource Nav.Splitter}" />
 
             <!-- 中間瀏覽區 -->
-            <DockPanel Grid.Column="2" Margin="11,14,11,0">
+            <DockPanel x:Name="Center" Grid.Column="2" Margin="11,14,11,0">
                 <!-- 搜尋 -->
                 <DockPanel DockPanel.Dock="Top">
                     <Border DockPanel.Dock="Right" Background="{StaticResource Accent}" CornerRadius="13" Height="26" Margin="8,0,0,0"
@@ -361,6 +410,41 @@
                     <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
                             VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.Refresh}"
                             AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                    <Button x:Name="PinButton" DockPanel.Dock="Right" Command="{Binding TogglePinCurrentFolderCommand}" VerticalAlignment="Top"
+                            Margin="4,4,0,0" Visibility="{Binding CanPinCurrentFolder, Converter={StaticResource ShowWhen}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Button.Crumb}">
+                                <Setter Property="MinHeight" Value="32" />
+                                <Setter Property="MinWidth" Value="32" />
+                                <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                                <Setter Property="ToolTip" Value="{StaticResource Path.Pin.Tip}" />
+                                <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pin}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                                        <Setter Property="ToolTip" Value="{StaticResource Path.Pinned.Tip}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pinned}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="PinIcon" FontSize="14">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                        <Setter Property="Text" Value="&#xE718;" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True"><Setter Property="Text" Value="&#xE77A;" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <!-- 中間欄較窄時只留圖釘，把位置讓給路徑 -->
+                            <TextBlock x:Name="PinText" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding (AutomationProperties.Name), ElementName=PinButton}"
+                                       Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
+                        </StackPanel>
+                    </Button>
                     <!-- 最多顯示兩行，較深的路徑先看到目前位置，往上捲可回到前面 -->
                     <ScrollViewer MaxHeight="56" Margin="0,6,0,0" VerticalAlignment="Top" Focusable="False" ScrollChanged="BreadcrumbsChanged"
                                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -423,6 +507,116 @@
                         </TextBlock>
                     </StackPanel>
                 </DockPanel>
+
+                <!-- 排序與隱藏項目：只在瀏覽資料夾時出現 -->
+                <Grid x:Name="DisplayBar" DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CurrentView}" Value="Folder"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource SegmentGroup}">
+                            <StackPanel x:Name="SortButtons" Orientation="Horizontal">
+                                <StackPanel.Resources>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Segment}">
+                                        <Style.Triggers>
+                                            <Trigger Property="Tag">
+                                                <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
+                                                <Setter Property="AutomationProperties.ItemStatus" Value="{StaticResource Sort.Current}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Resources>
+                                <Button Content="{StaticResource Sort.Name}" ToolTip="{StaticResource Sort.Name.Tip}"
+                                        Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Name}"
+                                        Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Name}}" />
+                                <Button Content="{StaticResource Sort.Modified}" ToolTip="{StaticResource Sort.Modified.Tip}"
+                                        Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Modified}"
+                                        Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Modified}}" />
+                                <Button Content="{StaticResource Sort.Size}" ToolTip="{StaticResource Sort.Size.Tip}"
+                                        Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Size}"
+                                        Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Size}}" />
+                                <Button Content="{StaticResource Sort.Type}" ToolTip="{StaticResource Sort.Type.Tip}"
+                                        Command="{Binding SetSortFieldCommand}" CommandParameter="{x:Static s:EntrySortField.Type}"
+                                        Tag="{Binding SortField, Converter={StaticResource EqualTo}, ConverterParameter={x:Static s:EntrySortField.Type}}" />
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="DirectionButton" Command="{Binding ToggleSortDirectionCommand}" Margin="4,0,0,0"
+                                AutomationProperties.Name="{Binding Text, ElementName=DirectionText}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource Segment}">
+                                    <Setter Property="ToolTip" Value="{StaticResource Sort.Ascending.Tip}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="ToolTip" Value="{StaticResource Sort.Descending.Tip}" /></DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding SortField}" Value="Modified" />
+                                                <Condition Binding="{Binding SortDescending}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="ToolTip" Value="{StaticResource Sort.Oldest.Tip}" />
+                                        </MultiDataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding SortField}" Value="Modified" />
+                                                <Condition Binding="{Binding SortDescending}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="ToolTip" Value="{StaticResource Sort.Newest.Tip}" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="DirectionIcon" FontSize="11" Margin="0,0,4,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                            <Setter Property="Text" Value="&#xE74A;" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="Text" Value="&#xE74B;" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock x:Name="DirectionText">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{StaticResource Sort.Ascending}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SortDescending}" Value="True"><Setter Property="Text" Value="{StaticResource Sort.Descending}" /></DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding SortField}" Value="Modified" />
+                                                        <Condition Binding="{Binding SortDescending}" Value="False" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Text" Value="{StaticResource Sort.Oldest}" />
+                                                </MultiDataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding SortField}" Value="Modified" />
+                                                        <Condition Binding="{Binding SortDescending}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Text" Value="{StaticResource Sort.Newest}" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <!-- 窄的時候先省略提示後半段，筆數仍看得到 -->
+                    <DockPanel Grid.Column="1" HorizontalAlignment="Right" Margin="8,0,2,0">
+                        <CheckBox x:Name="HiddenToggle" Style="{StaticResource Check}" FontSize="12" IsChecked="{Binding ShowHiddenFiles}"
+                                  Content="{StaticResource Hidden.Show}" ToolTip="{StaticResource Hidden.Show.Tip}" />
+                        <TextBlock x:Name="HiddenHint" Style="{StaticResource Text.Line}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                   Text="{Binding HiddenItemCount, StringFormat={StaticResource Hidden.Count}}" ToolTip="{StaticResource Hidden.Count.Tip}"
+                                   Visibility="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" />
+                    </DockPanel>
+                </Grid>
 
                 <!-- 錯誤提示 -->
                 <Border DockPanel.Dock="Top" Background="{StaticResource Light.Red.Background}" BorderBrush="{StaticResource Light.Red.Border}"
@@ -525,6 +719,7 @@
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Title}">
                                             <Setter Property="Text" Value="{StaticResource Empty.Folder.Title}" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{StaticResource Empty.OnlyHidden.Title}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Title}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Title}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Title}" /></DataTrigger>
@@ -538,6 +733,7 @@
                                             <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
                                             <Setter Property="Text" Value="{StaticResource Empty.Folder.Description}" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HiddenItemCount, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Text" Value="{StaticResource Empty.OnlyHidden.Description}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding CurrentView}" Value="AllNotes"><Setter Property="Text" Value="{StaticResource Empty.AllNotes.Description}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding CurrentView}" Value="MissingNotes"><Setter Property="Text" Value="{StaticResource Empty.Missing.Description}" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding HasFilters}" Value="True"><Setter Property="Text" Value="{StaticResource Empty.Search.Description}" /></DataTrigger>

@@ -5,6 +5,7 @@ namespace FolderAtlas.Core.Win32;
 
 public readonly record struct FileMetadata(uint Attributes)
 {
+    public bool IsHidden => (Attributes & 0x2) != 0;
     public bool IsDirectory => (Attributes & 0x10) != 0;
     public bool IsReparsePoint => (Attributes & 0x400) != 0;
     public bool IsCloudPlaceholder => (Attributes & (0x1000 | 0x40000 | 0x400000)) != 0;

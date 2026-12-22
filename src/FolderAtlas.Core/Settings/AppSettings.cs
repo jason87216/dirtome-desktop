@@ -5,6 +5,8 @@ namespace FolderAtlas.Core.Settings;
 
 public enum AiConnectionMode { ManualPrompt, OpenAiCompatible, Ollama }
 
+public enum EntrySortField { Name, Modified, Size, Type }
+
 public sealed record AppSettings
 {
     public AiConnectionMode AiMode { get; init; } = AiConnectionMode.ManualPrompt;
@@ -13,6 +15,41 @@ public sealed record AppSettings
     public string OllamaBaseUrl { get; init; } = "http://127.0.0.1:11434";
     public string OllamaModel { get; init; } = "qwen2.5:7b";
     public string? CustomRulesFilePath { get; init; }
+    public bool ShowHiddenFiles { get; init; }
+    public EntrySortField DefaultSortField { get; init; } = EntrySortField.Name;
+    public bool DefaultSortDescending { get; init; }
+    public bool SortDownloadsByModifiedDesc { get; init; } = true;
+    public IReadOnlyList<string> PinnedFolders { get; init; } = [];
+
+    public bool Equals(AppSettings? other) => other is not null
+        && AiMode == other.AiMode
+        && OpenAiBaseUrl == other.OpenAiBaseUrl
+        && OpenAiModel == other.OpenAiModel
+        && OllamaBaseUrl == other.OllamaBaseUrl
+        && OllamaModel == other.OllamaModel
+        && CustomRulesFilePath == other.CustomRulesFilePath
+        && ShowHiddenFiles == other.ShowHiddenFiles
+        && DefaultSortField == other.DefaultSortField
+        && DefaultSortDescending == other.DefaultSortDescending
+        && SortDownloadsByModifiedDesc == other.SortDownloadsByModifiedDesc
+        && PinnedFolders.SequenceEqual(other.PinnedFolders, StringComparer.OrdinalIgnoreCase);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(AiMode);
+        hash.Add(OpenAiBaseUrl);
+        hash.Add(OpenAiModel);
+        hash.Add(OllamaBaseUrl);
+        hash.Add(OllamaModel);
+        hash.Add(CustomRulesFilePath);
+        hash.Add(ShowHiddenFiles);
+        hash.Add(DefaultSortField);
+        hash.Add(DefaultSortDescending);
+        hash.Add(SortDownloadsByModifiedDesc);
+        foreach (var path in PinnedFolders) hash.Add(path, StringComparer.OrdinalIgnoreCase);
+        return hash.ToHashCode();
+    }
 }
 
 public interface ISettingsStore
@@ -26,7 +63,11 @@ public sealed class JsonSettingsStore : ISettingsStore
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter<AiConnectionMode>(allowIntegerValues: false) }
+        Converters =
+        {
+            new JsonStringEnumConverter<AiConnectionMode>(allowIntegerValues: false),
+            new JsonStringEnumConverter<EntrySortField>(allowIntegerValues: false)
+        }
     };
     private readonly string _path;
 
@@ -47,7 +88,14 @@ public sealed class JsonSettingsStore : ISettingsStore
         {
             var value = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), Options);
             if (value is { OpenAiBaseUrl: not null, OpenAiModel: not null, OllamaBaseUrl: not null, OllamaModel: not null }
-                && Enum.IsDefined(value.AiMode)) return value;
+                && Enum.IsDefined(value.AiMode) && Enum.IsDefined(value.DefaultSortField))
+            {
+                var pinned = value.PinnedFolders is null
+                    ? []
+                    : value.PinnedFolders.Where(p => !string.IsNullOrWhiteSpace(p))
+                        .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                return value with { PinnedFolders = pinned };
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
         return new();

@@ -15,13 +15,18 @@
     <sys:String x:Key="Nav.Notes">我的整理</sys:String>
     <sys:String x:Key="Nav.Tags">我的標籤</sys:String>
     <sys:String x:Key="Nav.PickFolder">選擇資料夾…</sys:String>
+    <sys:String x:Key="Nav.PickFolder.Tip">打開任何一個資料夾看看，不會留在左側</sys:String>
+    <sys:String x:Key="Nav.AddPinned">釘選常用資料夾…</sys:String>
+    <sys:String x:Key="Nav.AddPinned.Tip">選一個常用的資料夾，固定放在這裡，並馬上打開</sys:String>
+    <sys:String x:Key="Nav.Unpin">從側邊欄移除</sys:String>
+    <sys:String x:Key="Nav.Unpin.Tip">從側邊欄移除。只是不再顯示在這裡，資料夾和備註都會留著</sys:String>
     <sys:String x:Key="Nav.AllNotes">所有備註</sys:String>
     <sys:String x:Key="Nav.MissingNotes">失聯備註</sys:String>
     <sys:String x:Key="Nav.MissingNotes.Tip">檔案搬走或改名後，找不到原位置的備註</sys:String>
     <sys:String x:Key="Nav.Tags.Empty">還沒有標籤。寫備註時順手貼上，就會出現在這裡。</sys:String>
     <sys:String x:Key="Nav.Tags.Tip">點一下只看這個標籤，再點一次取消</sys:String>
     <sys:String x:Key="Nav.Settings">程式設定</sys:String>
-    <sys:String x:Key="Nav.Settings.Tip">AI 說明、說明資料庫和資料存放位置（Ctrl+,）</sys:String>
+    <sys:String x:Key="Nav.Settings.Tip">瀏覽與顯示、AI 說明、說明資料庫和資料存放位置（Ctrl+,）</sys:String>
     <sys:String x:Key="Nav.Splitter">調整左側欄寬度</sys:String>
 
     <!-- 搜尋 -->
@@ -35,6 +40,34 @@
     <sys:String x:Key="Path.Refresh">重新整理（F5）</sys:String>
     <sys:String x:Key="Path.OpenExplorer">在檔案總管開啟</sys:String>
     <sys:String x:Key="Path.OpenExplorer.Tip">開啟選取的項目，沒有選取時開啟目前資料夾（Ctrl+E）</sys:String>
+    <sys:String x:Key="Path.Pin">釘選到側邊欄</sys:String>
+    <sys:String x:Key="Path.Pin.Tip">把目前的資料夾固定放在左側，下次點一下就到</sys:String>
+    <sys:String x:Key="Path.Pinned">已釘選（點一下取消）</sys:String>
+    <sys:String x:Key="Path.Pinned.Tip">點一下就從側邊欄移除。只是不再顯示在那裡，資料夾和備註都會留著</sys:String>
+
+    <!-- 排序與隱藏項目 -->
+    <sys:String x:Key="Sort.Name">名稱</sys:String>
+    <sys:String x:Key="Sort.Name.Tip">依名稱排序，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Modified">修改時間</sys:String>
+    <sys:String x:Key="Sort.Modified.Tip">依最後修改時間排序，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Size">大小</sys:String>
+    <sys:String x:Key="Sort.Size.Tip">依檔案大小排序，再點一次會反過來排。資料夾不計算大小，一律排在檔案前面</sys:String>
+    <sys:String x:Key="Sort.Type">類型</sys:String>
+    <sys:String x:Key="Sort.Type.Tip">把同類型的檔案排在一起，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Current">目前的排序方式</sys:String>
+    <sys:String x:Key="Sort.Ascending">由小到大</sys:String>
+    <sys:String x:Key="Sort.Ascending.Tip">目前由小到大，點一下改成由大到小</sys:String>
+    <sys:String x:Key="Sort.Descending">由大到小</sys:String>
+    <sys:String x:Key="Sort.Descending.Tip">目前由大到小，點一下改成由小到大</sys:String>
+    <sys:String x:Key="Sort.Oldest">最舊在前</sys:String>
+    <sys:String x:Key="Sort.Oldest.Tip">目前最舊的在前面，點一下改成最新的在前面</sys:String>
+    <sys:String x:Key="Sort.Newest">最新在前</sys:String>
+    <sys:String x:Key="Sort.Newest.Tip">目前最新的在前面，點一下改成最舊的在前面</sys:String>
+    <sys:String x:Key="Hidden.Show">顯示隱藏項目</sys:String>
+    <sys:String x:Key="Hidden.Show.Tip">隱藏項目多半是 Windows 或軟體自己用的檔案，平常不用理會。這個選擇會記住</sys:String>
+    <sys:String x:Key="Hidden.Count">已藏 {0} 個隱藏項目</sys:String>
+    <sys:String x:Key="Hidden.Count.Tip">這個資料夾裡還有隱藏項目，勾選「顯示隱藏項目」就能看到</sys:String>
+
     <sys:String x:Key="View.AllNotes.Title">所有備註</sys:String>
     <sys:String x:Key="View.AllNotes.Description">你在各個資料夾寫過的備註和標籤都在這裡。</sys:String>
     <sys:String x:Key="View.Missing.Title">失聯備註</sys:String>
@@ -53,6 +86,8 @@
     <sys:String x:Key="Entry.TagsOnly">只貼了標籤</sys:String>
     <sys:String x:Key="Entry.Inherited">屬於「{0}」</sys:String>
     <sys:String x:Key="Entry.Probe">可能和「{0}」有關</sys:String>
+    <sys:String x:Key="Entry.Hidden">隱藏項目</sys:String>
+    <sys:String x:Key="Entry.Facts.Tip">最後修改時間。單一檔案也會顯示大小，資料夾不計算大小</sys:String>
     <sys:String x:Key="Entry.Ai">AI 說明：</sys:String>
     <sys:String x:Key="Entry.MissingPath" xml:space="preserve">原本在 </sys:String>
     <sys:String x:Key="Entry.Rebind">重新指定位置</sys:String>
@@ -66,6 +101,8 @@
     <!-- 空白狀態 -->
     <sys:String x:Key="Empty.Folder.Title">這個資料夾是空的</sys:String>
     <sys:String x:Key="Empty.Folder.Description">可以回上一層，或從左邊選另一個位置。</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Title">這裡只有隱藏項目</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Description">勾選上方的「顯示隱藏項目」就能看到。</sys:String>
     <sys:String x:Key="Empty.AllNotes.Title">還沒有寫過備註</sys:String>
     <sys:String x:Key="Empty.AllNotes.Description">從左邊打開「下載」或「桌面」，選一個常忘記用途的項目，寫一句話給以後的自己。</sys:String>
     <sys:String x:Key="Empty.Missing.Title">沒有失聯的備註</sys:String>
@@ -217,6 +254,15 @@
     <sys:String x:Key="Settings.Confirm.Save">儲存並關閉</sys:String>
     <sys:String x:Key="Settings.Confirm.Discard">不儲存</sys:String>
     <sys:String x:Key="Settings.Confirm.Stay">繼續編輯</sys:String>
+
+    <sys:String x:Key="Settings.Browse.Heading">瀏覽與顯示</sys:String>
+    <sys:String x:Key="Settings.Browse.Description">打開資料夾時，要看到哪些項目、怎麼排。</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden">顯示隱藏的檔案與資料夾</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden.Hint">和清單上方的「顯示隱藏項目」是同一個開關。</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort">一般資料夾預設排序</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort.Hint">進入資料夾時會先這樣排，隨時可以在清單上方改。</sys:String>
+    <sys:String x:Key="Settings.Browse.Descending">預設改為由大到小／最新優先</sys:String>
+    <sys:String x:Key="Settings.Browse.Downloads">進入「下載」時，預設將最新修改的排在最上面</sys:String>
 
     <sys:String x:Key="Settings.Ai.Heading">AI 說明接入</sys:String>
     <sys:String x:Key="Settings.Ai.Description">遇到不認識的檔案或資料夾時，要怎麼問 AI。</sys:String>

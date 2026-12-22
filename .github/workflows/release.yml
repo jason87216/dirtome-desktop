@@ -75,16 +75,26 @@ jobs:
           dotnet build FolderAtlas.sln -c Release --no-incremental
           dotnet test FolderAtlas.sln -c Release --no-build
 
-      - name: Publish FolderAtlas.App and bundle rules
+      - name: Publish FolderAtlas.App, FolderAtlas.Cli and bundle rules
         working-directory: folderatlas
         shell: pwsh
         run: |
           $outDir = "publish/FolderAtlas-win-x64"
           dotnet publish src/FolderAtlas.App/FolderAtlas.App.csproj -c Release -r win-x64 --self-contained false -o $outDir
-          New-Item -ItemType Directory -Force -Path "$outDir/rules" | Out-Null
+          dotnet publish src/FolderAtlas.Cli/FolderAtlas.Cli.csproj -c Release -r win-x64 --self-contained false -o "$outDir/cli"
+          New-Item -ItemType Directory -Force -Path "$outDir/rules", "$outDir/cli/rules" | Out-Null
           Copy-Item "../folderatlas-rules/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/rules/"
+          Copy-Item "../folderatlas-rules/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/cli/rules/"
           if (Test-Path "../folderatlas-rules/dist/manifest.json") {
             Copy-Item "../folderatlas-rules/dist/manifest.json" "$outDir/rules/"
+            Copy-Item "../folderatlas-rules/dist/manifest.json" "$outDir/cli/rules/"
+          }
+          if (Test-Path "skills/folderatlas/SKILL.md") {
+            New-Item -ItemType Directory -Force -Path "$outDir/skills/folderatlas" | Out-Null
+            Copy-Item "skills/folderatlas/SKILL.md" "$outDir/skills/folderatlas/"
+          }
+          if (Test-Path "LICENSE") {
+            Copy-Item "LICENSE" "$outDir/"
           }
           Compress-Archive -Path "$outDir/*" -DestinationPath "publish/FolderAtlas-win-x64.zip" -Force
 

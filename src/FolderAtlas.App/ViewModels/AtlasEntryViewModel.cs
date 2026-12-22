@@ -6,7 +6,7 @@ using FolderAtlas.Core.Storage;
 
 namespace FolderAtlas.App.ViewModels;
 
-public sealed record HotspotItemViewModel(string Title, string? Path, ICommand Command, string Key = "");
+public sealed record HotspotItemViewModel(string Title, string? Path, ICommand Command, string Key = "", ICommand? RemoveCommand = null);
 public sealed record BreadcrumbItemViewModel(string Title, string Path, ICommand Command);
 public sealed record TagFilterItemViewModel(string Tag, int Count, bool IsSelected, ICommand Command);
 
@@ -21,8 +21,12 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot) : Observable
     public bool IsFolder => ItemType == AtlasItemType.Folder;
     public bool CanEnter => Snapshot.CanEnter;
     public bool IsMissing => Snapshot.IsMissing;
+    public bool IsHidden => Snapshot.IsHidden;
     public bool IsReparsePoint => Snapshot.IsReparsePoint;
     public bool IsCloudPlaceholder => Snapshot.IsCloudPlaceholder;
+    public DateTimeOffset? LastModifiedUtc => Snapshot.LastModifiedUtc;
+    public long? FileSizeBytes => Snapshot.FileSizeBytes;
+    public string FileExtension => IsFolder ? "" : System.IO.Path.GetExtension(DisplayName);
     public string NoteText { get; private set; } = snapshot.Note?.NoteText ?? "";
     public IReadOnlyList<string> Tags { get; private set; } = snapshot.Note?.Tags ?? [];
     public bool HasNote => !string.IsNullOrWhiteSpace(NoteText) || Tags.Count > 0;

@@ -31,6 +31,12 @@
         <Style x:Key="Path" TargetType="TextBox" BasedOn="{StaticResource Text.Selectable}">
             <Setter Property="FontSize" Value="13" />
         </Style>
+        <Style x:Key="SortChoice" TargetType="RadioButton" BasedOn="{StaticResource Segment}">
+            <Setter Property="Tag" Value="{Binding IsChecked, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="MinHeight" Value="30" />
+        </Style>
     </Window.Resources>
 
     <DockPanel>
@@ -76,6 +82,37 @@
 
         <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel Margin="18,16,18,4">
+
+                <!-- 瀏覽與顯示 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Browse.Heading}" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Browse.Description}" />
+                        <StackPanel IsEnabled="{Binding CanEdit}">
+                            <CheckBox x:Name="ShowHiddenCheck" Style="{StaticResource Check}" HorizontalAlignment="Left"
+                                      IsChecked="{Binding ShowHiddenFiles}" Content="{StaticResource Settings.Browse.ShowHidden}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="22,2,0,0" Text="{StaticResource Settings.Browse.ShowHidden.Hint}" />
+                            <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Browse.Sort}" />
+                            <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                                <StackPanel x:Name="SortChoices" Orientation="Horizontal">
+                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Name}"
+                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Name}}" />
+                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Modified}"
+                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Modified}}" />
+                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Size}"
+                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Size}}" />
+                                    <RadioButton GroupName="DefaultSort" Style="{StaticResource SortChoice}" Content="{StaticResource Sort.Type}"
+                                                 IsChecked="{Binding DefaultSortField, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:EntrySortField.Type}}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Browse.Sort.Hint}" />
+                            <CheckBox x:Name="DescendingCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                      IsChecked="{Binding DefaultSortDescending}" Content="{StaticResource Settings.Browse.Descending}" />
+                            <CheckBox x:Name="DownloadsCheck" Style="{StaticResource Check}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                      IsChecked="{Binding SortDownloadsByModifiedDesc}" Content="{StaticResource Settings.Browse.Downloads}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
                 <!-- AI 說明接入 -->
                 <Border Style="{StaticResource Card}">

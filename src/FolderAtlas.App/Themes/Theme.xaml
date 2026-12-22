@@ -9,6 +9,9 @@
     <p:EqualsConverter x:Key="EqualTo" />
     <p:ChoiceConverter x:Key="ChoiceOf" />
     <p:LocalTimeConverter x:Key="LocalTime" />
+    <p:LocalTimeConverter x:Key="ModifiedTime" Format="yyyy/MM/dd HH:mm" />
+    <p:FileSizeConverter x:Key="FileSize" />
+    <p:RoomForConverter x:Key="RoomFor" />
     <p:TextLookupConverter x:Key="TextLookup" />
     <p:EntrySummaryConverter x:Key="EntrySummary" />
     <p:ParentHintConverter x:Key="ParentHintText" />
@@ -301,6 +304,76 @@
         </Style.Triggers>
     </Style>
 
+    <!-- 併排的小選項：Tag 為 True 時表示目前選的 -->
+    <Style x:Key="SegmentGroup" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Card.Background}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style x:Key="Segment" TargetType="ButtonBase">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Item.Hover}" />
+            </Trigger>
+            <Trigger Property="Tag">
+                <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
+                <Setter Property="Background" Value="{StaticResource Item.Selected}" />
+                <Setter Property="Foreground" Value="{StaticResource Accent.Hover}" />
+                <Setter Property="FontWeight" Value="Bold" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.6" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 勾選項目 -->
+    <Style x:Key="Check" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Border x:Name="Box" Width="16" Height="16" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center"
+                                Background="{StaticResource Card.Background}" BorderBrush="{StaticResource Border.Input}">
+                            <TextBlock x:Name="Mark" Style="{StaticResource Icon}" FontSize="11" Text="&#xE73E;"
+                                       Foreground="{StaticResource Text.OnAccent}" Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.6" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- 輸入框：Tag 放提示文字 -->
     <Style x:Key="Input" TargetType="TextBox">
         <Setter Property="Background" Value="{StaticResource Card.Background}" />
@@ -549,6 +622,28 @@
                 <TextBlock Text="{StaticResource Badge.Missing}" />
             </Border>
         </StackPanel>
+    </DataTemplate>
+
+    <!-- 名稱旁的隱藏標記，DataContext 為 AtlasEntryViewModel -->
+    <Style x:Key="HiddenMark" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+        <Setter Property="Text" Value="&#xED1A;" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="7,0,0,0" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Tertiary}" />
+        <Setter Property="ToolTip" Value="{StaticResource Entry.Hidden}" />
+        <Setter Property="AutomationProperties.Name" Value="{StaticResource Entry.Hidden}" />
+        <Setter Property="Visibility" Value="{Binding IsHidden, Converter={StaticResource ShowWhen}}" />
+    </Style>
+
+    <!-- 修改時間與單一檔案大小。沒有時間（例如失聯項目）就整行收起 -->
+    <DataTemplate x:Key="EntryFacts">
+        <DockPanel HorizontalAlignment="Left" Background="Transparent" ToolTip="{StaticResource Entry.Facts.Tip}"
+                   Visibility="{Binding LastModifiedUtc, Converter={StaticResource ShowWhen}}">
+            <TextBlock x:Name="ModifiedText" Style="{StaticResource Text.Line}" Foreground="{StaticResource Text.Tertiary}"
+                       Text="{Binding LastModifiedUtc, Converter={StaticResource ModifiedTime}}" />
+            <TextBlock x:Name="SizeText" Style="{StaticResource Text.Line}" Foreground="{StaticResource Text.Tertiary}" Margin="12,0,0,0"
+                       Text="{Binding FileSizeBytes, Converter={StaticResource FileSize}}" />
+        </DockPanel>
     </DataTemplate>
 
     <!-- Content 為 SafetyLight -->

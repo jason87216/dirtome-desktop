@@ -31,7 +31,7 @@ public abstract class OneWayMultiConverter : IMultiValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>true、非空字串、非空清單或非 null 物件時顯示；Invert 則相反。</summary>
+/// <summary>true、非空字串、大於 0 的數量、非空清單或非 null 物件時顯示；Invert 則相反。</summary>
 public sealed class VisibilityConverter : OneWayConverter
 {
     public bool Invert { get; set; }
@@ -43,6 +43,7 @@ public sealed class VisibilityConverter : OneWayConverter
             null => false,
             bool flag => flag,
             string text => text.Length > 0,
+            int count => count > 0,
             ICollection items => items.Count > 0,
             _ => true
         };
@@ -68,8 +69,33 @@ public sealed class ChoiceConverter : IValueConverter
 /// <summary>紀錄存的是 UTC，顯示時換成本機時間。</summary>
 public sealed class LocalTimeConverter : OneWayConverter
 {
+    public string Format { get; set; } = "yyyy/M/d HH:mm";
+
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is DateTimeOffset time ? time.ToLocalTime().ToString("yyyy/M/d HH:mm", CultureInfo.InvariantCulture) : null;
+        value is DateTimeOffset time ? time.ToLocalTime().ToString(Format, CultureInfo.InvariantCulture) : null;
+}
+
+/// <summary>單一檔案的大小。資料夾沒有大小（null），顯示空白，不去計算內容。</summary>
+public sealed class FileSizeConverter : OneWayConverter
+{
+    private static readonly string[] Units = ["B", "KB", "MB", "GB"];
+
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not long bytes || bytes < 0) return "";
+        var (size, unit) = ((double)bytes, 0);
+        // 先四捨五入再比較，避免出現「1024 KB」。
+        for (; unit < Units.Length - 1 && Math.Round(size, 1) >= 1024; unit++) size /= 1024;
+        return size.ToString("0.#", CultureInfo.InvariantCulture) + " " + Units[unit];
+    }
+}
+
+/// <summary>寬度達到參數才顯示，空間不夠時先收起按鈕文字。</summary>
+public sealed class RoomForConverter : OneWayConverter
+{
+    public override object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double width && width >= double.Parse((string)parameter!, CultureInfo.InvariantCulture)
+            ? Visibility.Visible : Visibility.Collapsed;
 }
 
 /// <summary>以「參數＋值」為鍵查文案，例如 Reason. ＋ NO_RULE。查不到時用「參數＋Unknown」。</summary>

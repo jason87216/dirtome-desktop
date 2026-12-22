@@ -59,6 +59,14 @@ public sealed class SettingsViewModel : ObservableObject
         get => _draft.CustomRulesFilePath;
         set => Edit(_draft with { CustomRulesFilePath = string.IsNullOrWhiteSpace(value) ? null : value });
     }
+    public bool ShowHiddenFiles { get => _draft.ShowHiddenFiles; set => Edit(_draft with { ShowHiddenFiles = value }); }
+    public EntrySortField DefaultSortField { get => _draft.DefaultSortField; set => Edit(_draft with { DefaultSortField = value }); }
+    public bool DefaultSortDescending { get => _draft.DefaultSortDescending; set => Edit(_draft with { DefaultSortDescending = value }); }
+    public bool SortDownloadsByModifiedDesc
+    {
+        get => _draft.SortDownloadsByModifiedDesc;
+        set => Edit(_draft with { SortDownloadsByModifiedDesc = value });
+    }
     public string ApiKeyInput
     {
         get => _key;

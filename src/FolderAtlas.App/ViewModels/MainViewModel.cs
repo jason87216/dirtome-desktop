@@ -17,10 +17,15 @@ public sealed class MainViewModel : ObservableObject
     private readonly INoteRepository _notes;
     private readonly IPlatformShellService _shell;
     private readonly string? _startPath;
+    private readonly string? _downloadsPath;
+    private readonly HashSet<string> _builtInHotspotKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly ISettingsStore _settingsStore;
     private readonly ISecretStore _secrets;
     private readonly IAiExplanationClient _client;
     private AppSettings _settings;
+    private AtlasEntryViewModel[] _loadedEntries = [];
+    private EntrySortField _sortField = EntrySortField.Name;
+    private bool _sortDescending;
     private AtlasEntryViewModel? _selected;
     private string _search = "";
     private string? _tag;
@@ -35,6 +40,7 @@ public sealed class MainViewModel : ObservableObject
     public IReadOnlyList<HotspotItemViewModel> Hotspots { get; }
     public IReadOnlyList<HotspotItemViewModel> PersonalHotspots { get; }
     public IReadOnlyList<HotspotItemViewModel> SoftwareHotspots { get; }
+    public IReadOnlyList<HotspotItemViewModel> PinnedHotspots { get; private set; } = [];
     public IReadOnlyList<BreadcrumbItemViewModel> Breadcrumbs { get; private set; } = [];
     public IReadOnlyList<AtlasEntryViewModel> Entries { get; private set; } = [];
     public IReadOnlyList<TagFilterItemViewModel> TagFilters { get; private set; } = [];
@@ -46,6 +52,41 @@ public sealed class MainViewModel : ObservableObject
     public string? ErrorMessage { get => _error; private set => Set(ref _error, value); }
     public bool HasFilters => !string.IsNullOrWhiteSpace(_search) || _tag != null;
     public string? SelectedTag => _tag;
+    public EntrySortField SortField
+    {
+        get => _sortField;
+        set
+        {
+            if (!Set(ref _sortField, value)) return;
+            ApplyEntriesView();
+        }
+    }
+    public bool SortDescending
+    {
+        get => _sortDescending;
+        set
+        {
+            if (!Set(ref _sortDescending, value)) return;
+            ApplyEntriesView();
+        }
+    }
+    public bool ShowHiddenFiles
+    {
+        get => _settings.ShowHiddenFiles;
+        set
+        {
+            if (_settings.ShowHiddenFiles == value) return;
+            SaveSettingsQuietly(_settings with { ShowHiddenFiles = value });
+            Changed(nameof(ShowHiddenFiles));
+            ApplyEntriesView();
+        }
+    }
+    public int HiddenItemCount => CurrentView == AtlasView.Folder && !ShowHiddenFiles
+        ? _loadedEntries.Count(e => e.IsHidden) : 0;
+    public bool IsCurrentFolderPinned => CurrentView == AtlasView.Folder && CurrentPath != null
+        && _settings.PinnedFolders.Any(p => p.Equals(CurrentPath, StringComparison.OrdinalIgnoreCase));
+    public bool CanPinCurrentFolder => CurrentView == AtlasView.Folder && CurrentPath != null
+        && !_builtInHotspotKeys.Contains(PathKey(CurrentPath));
     public string SearchText
     {
         get => _search;
@@ -79,6 +120,12 @@ public sealed class MainViewModel : ObservableObject
     public AsyncRelayCommand RebindCommand { get; }
     public AsyncRelayCommand SaveCommand => Inspector.SaveCommand;
     public RelayCommand OpenInExplorerCommand { get; }
+    public RelayCommand SetSortFieldCommand { get; }
+    public RelayCommand ToggleSortDirectionCommand { get; }
+    public RelayCommand ToggleHiddenFilesCommand { get; }
+    public RelayCommand TogglePinCurrentFolderCommand { get; }
+    public AsyncRelayCommand AddPinnedFolderCommand { get; }
+    public RelayCommand UnpinFolderCommand { get; }
 
     public RelayCommand OpenSettingsCommand { get; }
     public event EventHandler? SettingsRequested;
@@ -92,11 +139,28 @@ public sealed class MainViewModel : ObservableObject
 
     public void ApplyUpdatedSettings(AppSettings settings, RuleBundleLoadResult? reloadedRules)
     {
+        var prev = _settings;
         _settings = settings;
         Inspector.UpdateSettings(settings);
-        if (reloadedRules == null) return;
-        _browser.ReloadRules(reloadedRules);
-        PendingRefresh = LoadAsync(_baseView, CurrentPath);
+        if (prev.ShowHiddenFiles != settings.ShowHiddenFiles) Changed(nameof(ShowHiddenFiles));
+        if (prev.DefaultSortField != settings.DefaultSortField
+            || prev.DefaultSortDescending != settings.DefaultSortDescending
+            || prev.SortDownloadsByModifiedDesc != settings.SortDownloadsByModifiedDesc)
+        {
+            ApplyDefaultSortForPath(CurrentPath);
+        }
+        BuildPinnedHotspots();
+        Changed(nameof(IsCurrentFolderPinned));
+        Changed(nameof(CanPinCurrentFolder));
+        if (reloadedRules != null)
+        {
+            _browser.ReloadRules(reloadedRules);
+            PendingRefresh = LoadAsync(_baseView, CurrentPath);
+        }
+        else
+        {
+            ApplyEntriesView();
+        }
     }
 
     public MainViewModel(FolderBrowserService browser, INoteRepository notes, IPlatformShellService shell,
@@ -137,19 +201,67 @@ public sealed class MainViewModel : ObservableObject
             catch (Exception ex) { Report(ex); }
         }, () => SelectedEntry is { IsMissing: false, IsReparsePoint: false, IsCloudPlaceholder: false }
             || SelectedEntry == null && CurrentView == AtlasView.Folder);
+        SetSortFieldCommand = new(p =>
+        {
+            EntrySortField? target = p switch
+            {
+                EntrySortField f => f,
+                string s when Enum.TryParse<EntrySortField>(s, true, out var parsed) => parsed,
+                _ => null
+            };
+            if (target is not { } field) return;
+            if (_sortField == field)
+            {
+                _sortDescending = !_sortDescending;
+                Changed(nameof(SortDescending));
+            }
+            else
+            {
+                _sortField = field;
+                _sortDescending = field is EntrySortField.Modified or EntrySortField.Size;
+                Changed(nameof(SortField));
+                Changed(nameof(SortDescending));
+            }
+            ApplyEntriesView();
+        });
+        ToggleSortDirectionCommand = new(_ => SortDescending = !SortDescending);
+        ToggleHiddenFilesCommand = new(_ => ShowHiddenFiles = !ShowHiddenFiles);
+        TogglePinCurrentFolderCommand = new(_ =>
+        {
+            if (CurrentPath == null) return;
+            if (IsCurrentFolderPinned) UnpinFolder(CurrentPath);
+            else PinFolder(CurrentPath);
+        }, () => CanPinCurrentFolder);
+        AddPinnedFolderCommand = new(_ =>
+        {
+            if (shell.PickFolder() is not { } picked) return Task.CompletedTask;
+            PinFolder(picked);
+            return NavigateAsync(picked);
+        }, Report);
+        UnpinFolderCommand = new(p => { if (p is string path) UnpinFolder(path); });
 
         var hotspots = new List<HotspotItemViewModel>();
         foreach (var (key, title) in new[] { ("Downloads", "下載"), ("Desktop", "桌面"), ("Documents", "文件"),
             ("UserProfile", "使用者目錄"), ("LocalAppData", "軟體資料（Local）"), ("RoamingAppData", "軟體設定（Roaming）") })
         {
             if (folders.TryGetValue(key, out var path))
+            {
                 hotspots.Add(new(title, path, new AsyncRelayCommand(_ => NavigateAsync(path), Report), key));
+                if (NormalizePath(path) is { } norm)
+                {
+                    _builtInHotspotKeys.Add(PathKey(norm));
+                    if (key == "Downloads") _downloadsPath = norm;
+                }
+            }
         }
         _startPath = hotspots.FirstOrDefault()?.Path;
         hotspots.Add(new("選擇資料夾", null, PickFolderCommand));
         Hotspots = hotspots;
         SoftwareHotspots = hotspots.Where(h => h.Key is "LocalAppData" or "RoamingAppData").ToArray();
         PersonalHotspots = hotspots.Where(h => h.Path != null).Except(SoftwareHotspots).ToArray();
+        _sortField = _settings.DefaultSortField;
+        _sortDescending = _settings.DefaultSortDescending;
+        BuildPinnedHotspots();
     }
 
     private void Report(Exception error) => ErrorMessage = error.Message;
@@ -160,6 +272,7 @@ public sealed class MainViewModel : ObservableObject
         UpCommand.Refresh();
         OpenInExplorerCommand.Refresh();
         RebindCommand.Refresh();
+        TogglePinCurrentFolderCommand.Refresh();
     }
 
     public async Task InitializeAsync()
@@ -202,19 +315,21 @@ public sealed class MainViewModel : ObservableObject
                 : await _browser.FindNotesAsync(_search, _tag, target == AtlasView.MissingNotes, token);
             token.ThrowIfCancellationRequested();
             var selection = SelectedEntry?.Path;
+            var pathChanged = target == AtlasView.Folder && !string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase);
             _baseView = view;
             CurrentView = target;
             CurrentPath = path;
             Zone = target == AtlasView.Folder ? _browser.ClassifyZone(path!) : BrowseZone.PersonalClutter;
             Breadcrumbs = target == AtlasView.Folder ? BuildBreadcrumbs(path!) : [];
-            Entries = items.Select(x => new AtlasEntryViewModel(x)).ToArray();
-            SelectedEntry = null;
-            Changed(nameof(Entries));
-            SelectedEntry = Entries.FirstOrDefault(x => x.Path.Equals(selection, StringComparison.OrdinalIgnoreCase));
+            if (pathChanged) ApplyDefaultSortForPath(path);
+            _loadedEntries = items.Select(x => new AtlasEntryViewModel(x)).ToArray();
+            ApplyEntriesView(selection, clearSelectionFirst: true);
             Changed(nameof(CurrentView));
             Changed(nameof(CurrentPath));
             Changed(nameof(Zone));
             Changed(nameof(Breadcrumbs));
+            Changed(nameof(IsCurrentFolderPinned));
+            Changed(nameof(CanPinCurrentFolder));
             await UpdateTagsAsync();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -247,13 +362,127 @@ public sealed class MainViewModel : ObservableObject
     private void OnSaved()
     {
         RebindCommand.Refresh();
-        if (CurrentView != AtlasView.Folder && Entries.Any(e => !e.HasNote))
+        if (CurrentView != AtlasView.Folder && _loadedEntries.Any(e => !e.HasNote))
         {
-            Entries = Entries.Where(e => e.HasNote).ToArray();
-            if (SelectedEntry is { HasNote: false }) SelectedEntry = null;
-            Changed(nameof(Entries));
+            _loadedEntries = _loadedEntries.Where(e => e.HasNote).ToArray();
+            ApplyEntriesView(SelectedEntry?.Path);
         }
         PendingRefresh = UpdateTagsAsync();
+    }
+
+    private void ApplyDefaultSortForPath(string? path)
+    {
+        var isDownloads = _settings.SortDownloadsByModifiedDesc && _downloadsPath != null && path != null
+            && path.Equals(_downloadsPath, StringComparison.OrdinalIgnoreCase);
+        var nextField = isDownloads ? EntrySortField.Modified : _settings.DefaultSortField;
+        var nextDesc = isDownloads || _settings.DefaultSortDescending;
+        var changedField = _sortField != nextField;
+        var changedDesc = _sortDescending != nextDesc;
+        _sortField = nextField;
+        _sortDescending = nextDesc;
+        if (changedField) Changed(nameof(SortField));
+        if (changedDesc) Changed(nameof(SortDescending));
+    }
+
+    private void ApplyEntriesView(string? preservePath = null, bool clearSelectionFirst = false)
+    {
+        var targetSelection = preservePath ?? SelectedEntry?.Path;
+        IEnumerable<AtlasEntryViewModel> filtered = CurrentView == AtlasView.Folder && !ShowHiddenFiles
+            ? _loadedEntries.Where(e => !e.IsHidden)
+            : _loadedEntries;
+
+        var sorted = CurrentView == AtlasView.Folder
+            ? SortEntries(filtered)
+            : filtered.ToArray();
+
+        Entries = sorted;
+        if (clearSelectionFirst)
+        {
+            SelectedEntry = null;
+            Changed(nameof(Entries));
+            Changed(nameof(HiddenItemCount));
+            SelectedEntry = Entries.FirstOrDefault(x => x.Path.Equals(targetSelection, StringComparison.OrdinalIgnoreCase));
+        }
+        else
+        {
+            Changed(nameof(Entries));
+            Changed(nameof(HiddenItemCount));
+            if (SelectedEntry != null && !Entries.Contains(SelectedEntry))
+                SelectedEntry = Entries.FirstOrDefault(x => x.Path.Equals(targetSelection, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private AtlasEntryViewModel[] SortEntries(IEnumerable<AtlasEntryViewModel> source)
+    {
+        // Always keep folders grouped before files (matching Windows File Explorer).
+        var ordered = source.OrderByDescending(e => e.IsFolder);
+        ordered = (_sortField, _sortDescending) switch
+        {
+            (EntrySortField.Name, false) => ordered.ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Name, true) => ordered.ThenByDescending(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Modified, false) => ordered.ThenBy(e => e.LastModifiedUtc ?? DateTimeOffset.MinValue)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Modified, true) => ordered.ThenByDescending(e => e.LastModifiedUtc ?? DateTimeOffset.MinValue)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Size, false) => ordered.ThenBy(e => e.FileSizeBytes ?? -1L)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Size, true) => ordered.ThenByDescending(e => e.FileSizeBytes ?? -1L)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Type, false) => ordered.ThenBy(e => e.FileExtension, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            (EntrySortField.Type, true) => ordered.ThenByDescending(e => e.FileExtension, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase),
+            _ => ordered.ThenBy(e => e.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+        };
+        return ordered.ToArray();
+    }
+
+    private void PinFolder(string rawPath)
+    {
+        var norm = NormalizePath(rawPath);
+        if (norm == null || _builtInHotspotKeys.Contains(PathKey(norm))) return;
+        if (_settings.PinnedFolders.Any(p => p.Equals(norm, StringComparison.OrdinalIgnoreCase))) return;
+        var updated = _settings.PinnedFolders.Append(norm).ToArray();
+        SaveSettingsQuietly(_settings with { PinnedFolders = updated });
+        BuildPinnedHotspots();
+        Changed(nameof(IsCurrentFolderPinned));
+        Changed(nameof(CanPinCurrentFolder));
+        TogglePinCurrentFolderCommand.Refresh();
+    }
+
+    private void UnpinFolder(string rawPath)
+    {
+        var norm = NormalizePath(rawPath) ?? rawPath;
+        var updated = _settings.PinnedFolders.Where(p => !p.Equals(norm, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (updated.Length == _settings.PinnedFolders.Count) return;
+        SaveSettingsQuietly(_settings with { PinnedFolders = updated });
+        BuildPinnedHotspots();
+        Changed(nameof(IsCurrentFolderPinned));
+        Changed(nameof(CanPinCurrentFolder));
+        TogglePinCurrentFolderCommand.Refresh();
+    }
+
+    private void BuildPinnedHotspots()
+    {
+        PinnedHotspots = _settings.PinnedFolders
+            .Select(path => NormalizePath(path))
+            .Where(norm => norm != null && !_builtInHotspotKeys.Contains(PathKey(norm)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(norm => new HotspotItemViewModel(
+                DisplayName(norm!),
+                norm!,
+                new AsyncRelayCommand(_ => NavigateAsync(norm!), Report),
+                "Pinned",
+                new RelayCommand(_ => UnpinFolder(norm!))))
+            .ToArray();
+        Changed(nameof(PinnedHotspots));
+    }
+
+    private void SaveSettingsQuietly(AppSettings next)
+    {
+        _settings = next;
+        try { _settingsStore.Save(next); }
+        catch (Exception ex) { Report(ex); }
     }
 
     private async Task UpdateTagsAsync()
