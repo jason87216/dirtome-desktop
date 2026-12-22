@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [rules-updated]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Cross-Language Contract Tests (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout folderatlas
+        uses: actions/checkout@v4
+        with:
+          path: folderatlas
+
+      - name: Checkout folderatlas-rules
+        uses: actions/checkout@v4
+        with:
+          repository: jason87216/folderatlas-rules
+          ref: main
+          path: folderatlas-rules
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate and build rules bundle
+        working-directory: folderatlas-rules
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install PyYAML
+          python -m validator validate-rules
+          python -m validator build --revision 1
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build FolderAtlas (Release)
+        working-directory: folderatlas
+        shell: pwsh
+        run: dotnet build FolderAtlas.sln -c Release --no-incremental
+
+      - name: Run all unit and contract tests
+        working-directory: folderatlas
+        shell: pwsh
+        run: |
+          dotnet test FolderAtlas.sln -c Release --no-build --verbosity normal
+          dotnet test FolderAtlas.sln -c Release --no-build --filter "FullyQualifiedName~ContractTests"

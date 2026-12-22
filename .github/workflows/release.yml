@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-windows:
+    name: Package Windows Release (with Latest Rules)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout folderatlas
+        uses: actions/checkout@v4
+        with:
+          path: folderatlas
+
+      - name: Checkout folderatlas-rules
+        uses: actions/checkout@v4
+        with:
+          repository: jason87216/folderatlas-rules
+          ref: main
+          path: folderatlas-rules
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Prepare rules bundle (latest release or source build)
+        working-directory: folderatlas-rules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $downloaded = $false
+          try {
+            gh release download --repo jason87216/folderatlas-rules --pattern "manifest.json" --pattern "rules.windows.zh-TW.v1.json.gz" --dir dist --clobber
+            if ($LASTEXITCODE -eq 0 -and (Test-Path "dist/rules.windows.zh-TW.v1.json.gz")) {
+              $downloaded = $true
+              Write-Output "Downloaded rules bundle from latest folderatlas-rules Release."
+            }
+          } catch {
+            Write-Output "No release found yet; falling back to building from folderatlas-rules source."
+          }
+          if (-not $downloaded) {
+            python -m pip install --upgrade pip
+            python -m pip install PyYAML
+            python -m validator validate-rules
+            python -m validator build --revision 1
+          }
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build and verify all tests
+        working-directory: folderatlas
+        shell: pwsh
+        run: |
+          dotnet build FolderAtlas.sln -c Release --no-incremental
+          dotnet test FolderAtlas.sln -c Release --no-build
+
+      - name: Publish FolderAtlas.App and bundle rules
+        working-directory: folderatlas
+        shell: pwsh
+        run: |
+          $outDir = "publish/FolderAtlas-win-x64"
+          dotnet publish src/FolderAtlas.App/FolderAtlas.App.csproj -c Release -r win-x64 --self-contained false -o $outDir
+          New-Item -ItemType Directory -Force -Path "$outDir/rules" | Out-Null
+          Copy-Item "../folderatlas-rules/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/rules/"
+          if (Test-Path "../folderatlas-rules/dist/manifest.json") {
+            Copy-Item "../folderatlas-rules/dist/manifest.json" "$outDir/rules/"
+          }
+          Compress-Archive -Path "$outDir/*" -DestinationPath "publish/FolderAtlas-win-x64.zip" -Force
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FolderAtlas-win-x64
+          path: folderatlas/publish/FolderAtlas-win-x64.zip
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: folderatlas
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            "publish/FolderAtlas-win-x64.zip" `
+            --title "FolderAtlas ${{ github.ref_name }}" `
+            --generate-notes

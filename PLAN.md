@@ -15,7 +15,7 @@ FolderAtlas 要解決的痛點是：**面對電腦（未來延伸 Android）裡�
    - **「個人備註（使用者寫的）」與「用途說明（知識庫／AI 提供的）」永遠是兩個獨立欄位**，知識庫更新或 AI 覆核絕不覆寫個人備註。
    - **分區差異化減摩擦**：個人凌亂區（下載／桌面／文件）預設展開「用途＋備註」雙欄與快捷膠囊標籤；系統軟體區（如 `AppData`）備註收折成小鉛筆圖示，不干擾閱讀。
 2. **載入獨立知識庫，免手寫秒懂常見資料夾（省力助手）**：
-   - 讀取獨立專案 [folderatlas-rules](../folderatlas-rules/) 編譯出的 `.json.gz` 規則包（介面契約見 [CONTRACT.md](../folderatlas-rules/CONTRACT.md)），離線即時顯示一般人看得懂的白話說明（L1 摘要：誰的／幹嘛的／安全燈號；點開 L2 詳情；摺疊 L3 技術依據）。
+   - 讀取獨立專案 [folderatlas-rules](https://github.com/jason87216/folderatlas-rules) 編譯出的 `.json.gz` 規則包（介面契約見 [CONTRACT.md](https://github.com/jason87216/folderatlas-rules/blob/main/CONTRACT.md)），離線即時顯示一般人看得懂的白話說明（L1 摘要：誰的／幹嘛的／安全燈號；點開 L2 詳情；摺疊 L3 技術依據）。
    - 固定知識庫只標註到**資料夾層級**；規則庫沒收錄的軟體夾，先用輕量 `LocalProbe`（Windows Uninstall 登錄檔／簽章公司名）補上歸屬線索。
 3. **未知資料夾與單一檔案按需問 AI（補全助手）**：
    - 規則庫不認識的怪資料夾，或使用者想搞懂的**單一檔案**，按需點擊「問 AI」。
@@ -42,9 +42,9 @@ FolderAtlas 要解決的痛點是：**面對電腦（未來延伸 Android）裡�
 
 - **本專案（`folderatlas`，Windows 桌面備註軟體）**：`C# / .NET 8 (LTS) + WPF + SQLite`（MIT）
   - 選擇理由：單一語言、零 npm 依賴鏈與 WebView XSS 風險、原生 Win32／COM（Known Folders、`IFileOperation`、Credential Manager、登錄檔）最成熟、刪除保護邏輯易於人工審核。
-  - 核心規則比對與備註資料邏輯放獨立純 `.NET` 類別庫（`FolderAtlas.Core`），必須通過 [windows-v1-cases.json](../folderatlas-rules/tests/fixtures/windows-v1-cases.json) 全數跨語言契約測試；未來做 Android 時共用規則包與測試集。
+  - 核心規則比對與備註資料邏輯放獨立純 `.NET` 類別庫（`FolderAtlas.Core`），必須通過 [windows-v1-cases.json](https://github.com/jason87216/folderatlas-rules/blob/main/tests/fixtures/windows-v1-cases.json) 全數跨語言契約測試；未來做 Android 時共用規則包與測試集。
 - **獨立規則庫專案（`folderatlas-rules`）**：原創規則 **CC BY 4.0**、驗證／編譯工具 **MIT**，不匯入具授權爭議之外部庫（`Winapp2.ini` / `ludusavi-manifest` / `SD Maid SE`）。
-- **規則庫 48 組事實推導真值表與 Fail-Closed 契約**：統一以 [CONTRACT.md](../folderatlas-rules/CONTRACT.md) 為唯一正式規格（3 欄事實 `required_by`、`user_data`、`recovery` → 28 🔴、15 ⚪、4 🟡、1 🟢；同層裁決 `🔴＞⚪＞🟡＞🟢`；僅 🔴 規則可設 `applies_to: subtree`；`(none, false, impossible)` 定案為 🟡）。
+- **規則庫 48 組事實推導真值表與 Fail-Closed 契約**：統一以 [CONTRACT.md](https://github.com/jason87216/folderatlas-rules/blob/main/CONTRACT.md) 為唯一正式規格（3 欄事實 `required_by`、`user_data`、`recovery` → 28 🔴、15 ⚪、4 🟡、1 🟢；同層裁決 `🔴＞⚪＞🟡＞🟢`；僅 🔴 規則可設 `applies_to: subtree`；`(none, false, impossible)` 定案為 🟡）。
 
 ---
 
