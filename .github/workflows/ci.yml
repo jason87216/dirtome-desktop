@@ -18,17 +18,17 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout folderatlas
+      - name: Checkout dirtome-desktop
         uses: actions/checkout@v4
         with:
-          path: folderatlas
+          path: dirtome-desktop
 
-      - name: Checkout folderatlas-rules
+      - name: Checkout dirtome (knowledge base)
         uses: actions/checkout@v4
         with:
-          repository: jason87216/folderatlas-rules
+          repository: jason87216/dirtome
           ref: main
-          path: folderatlas-rules
+          path: dirtome
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -36,7 +36,7 @@ jobs:
           python-version: "3.13"
 
       - name: Validate and build rules bundle
-        working-directory: folderatlas-rules
+        working-directory: dirtome
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -49,14 +49,14 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Build FolderAtlas (Release)
-        working-directory: folderatlas
+      - name: Build DirTome-Desktop (Release)
+        working-directory: dirtome-desktop
         shell: pwsh
-        run: dotnet build FolderAtlas.sln -c Release --no-incremental
+        run: dotnet build DirTome.sln -c Release --no-incremental
 
       - name: Run all unit and contract tests
-        working-directory: folderatlas
+        working-directory: dirtome-desktop
         shell: pwsh
         run: |
-          dotnet test FolderAtlas.sln -c Release --no-build --verbosity normal
-          dotnet test FolderAtlas.sln -c Release --no-build --filter "FullyQualifiedName~ContractTests"
+          dotnet test DirTome.sln -c Release --no-build --verbosity normal
+          dotnet test DirTome.sln -c Release --no-build --filter "FullyQualifiedName~ContractTests"

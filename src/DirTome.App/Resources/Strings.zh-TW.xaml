@@ -1,0 +1,315 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- 啟動 -->
+    <sys:String x:Key="App.Title">DirTome</sys:String>
+    <sys:String x:Key="App.Loading">正在準備你的資料夾和備註…</sys:String>
+    <sys:String x:Key="App.LoadFailed">這次沒有順利開啟。請關閉視窗後再試一次。</sys:String>
+    <sys:String x:Key="App.LoadFailedTitle">無法載入 DirTome</sys:String>
+    <sys:String x:Key="App.UnsavedTitle">備註尚未儲存</sys:String>
+
+    <!-- 左側導覽 -->
+    <sys:String x:Key="Nav.Personal">我的檔案</sys:String>
+    <sys:String x:Key="Nav.Software">軟體的資料</sys:String>
+    <sys:String x:Key="Nav.Notes">我的整理</sys:String>
+    <sys:String x:Key="Nav.Tags">我的標籤</sys:String>
+    <sys:String x:Key="Nav.PickFolder">選擇資料夾…</sys:String>
+    <sys:String x:Key="Nav.PickFolder.Tip">打開任何一個資料夾看看，不會留在左側</sys:String>
+    <sys:String x:Key="Nav.AddPinned">釘選常用資料夾…</sys:String>
+    <sys:String x:Key="Nav.AddPinned.Tip">選一個常用的資料夾，固定放在這裡，並馬上打開</sys:String>
+    <sys:String x:Key="Nav.Unpin">從側邊欄移除</sys:String>
+    <sys:String x:Key="Nav.Unpin.Tip">從側邊欄移除。只是不再顯示在這裡，資料夾和備註都會留著</sys:String>
+    <sys:String x:Key="Nav.AllNotes">所有備註</sys:String>
+    <sys:String x:Key="Nav.MissingNotes">失聯備註</sys:String>
+    <sys:String x:Key="Nav.MissingNotes.Tip">檔案搬走或改名後，找不到原位置的備註</sys:String>
+    <sys:String x:Key="Nav.Tags.Empty">還沒有標籤。寫備註時順手貼上，就會出現在這裡。</sys:String>
+    <sys:String x:Key="Nav.Tags.Tip">點一下只看這個標籤，再點一次取消</sys:String>
+    <sys:String x:Key="Nav.Settings">程式設定</sys:String>
+    <sys:String x:Key="Nav.Settings.Tip">瀏覽與顯示、AI 說明、說明資料庫和資料存放位置（Ctrl+,）</sys:String>
+    <sys:String x:Key="Nav.Splitter">調整左側欄寬度</sys:String>
+
+    <!-- 搜尋 -->
+    <sys:String x:Key="Search.Placeholder">搜尋你寫過的備註和標籤</sys:String>
+    <sys:String x:Key="Search.Clear">清除搜尋</sys:String>
+    <sys:String x:Key="Search.TagPrefix">標籤：</sys:String>
+    <sys:String x:Key="Search.ClearTag">取消標籤篩選</sys:String>
+
+    <!-- 路徑列與標題 -->
+    <sys:String x:Key="Path.Up">回上一層（Alt+↑）</sys:String>
+    <sys:String x:Key="Path.Refresh">重新整理（F5）</sys:String>
+    <sys:String x:Key="Path.OpenExplorer">在檔案總管開啟</sys:String>
+    <sys:String x:Key="Path.OpenExplorer.Tip">在檔案總管開啟選取的項目，沒有選取時開啟目前資料夾（Ctrl+E）</sys:String>
+    <sys:String x:Key="Path.Field.Tip">點空白處就能輸入或貼上路徑</sys:String>
+    <sys:String x:Key="Path.Edit">編輯路徑</sys:String>
+    <sys:String x:Key="Path.Edit.Tip">編輯路徑，也可以直接貼上（Ctrl+L）</sys:String>
+    <sys:String x:Key="Path.Input.Placeholder">輸入或貼上資料夾或檔案路徑，按 Enter 前往</sys:String>
+    <sys:String x:Key="Path.Go">前往</sys:String>
+    <sys:String x:Key="Path.Go.Tip">前往這個路徑（Enter）</sys:String>
+    <sys:String x:Key="Path.Pin">釘選到側邊欄</sys:String>
+    <sys:String x:Key="Path.Pin.Tip">把目前的資料夾固定放在左側，下次點一下就到</sys:String>
+    <sys:String x:Key="Path.Pinned">已釘選（點一下取消）</sys:String>
+    <sys:String x:Key="Path.Pinned.Tip">點一下就從側邊欄移除。只是不再顯示在那裡，資料夾和備註都會留著</sys:String>
+
+    <!-- 排序與隱藏項目 -->
+    <sys:String x:Key="Sort.Name">名稱</sys:String>
+    <sys:String x:Key="Sort.Name.Tip">依名稱排序，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Modified">修改時間</sys:String>
+    <sys:String x:Key="Sort.Modified.Tip">依最後修改時間排序，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Size">大小</sys:String>
+    <sys:String x:Key="Sort.Size.Tip">依檔案大小排序，再點一次會反過來排。資料夾不計算大小，一律排在檔案前面</sys:String>
+    <sys:String x:Key="Sort.Type">類型</sys:String>
+    <sys:String x:Key="Sort.Type.Tip">把同類型的檔案排在一起，再點一次會反過來排</sys:String>
+    <sys:String x:Key="Sort.Current">目前的排序方式</sys:String>
+    <sys:String x:Key="Sort.Ascending">由小到大</sys:String>
+    <sys:String x:Key="Sort.Ascending.Tip">目前由小到大，點一下改成由大到小</sys:String>
+    <sys:String x:Key="Sort.Descending">由大到小</sys:String>
+    <sys:String x:Key="Sort.Descending.Tip">目前由大到小，點一下改成由小到大</sys:String>
+    <sys:String x:Key="Sort.Oldest">最舊在前</sys:String>
+    <sys:String x:Key="Sort.Oldest.Tip">目前最舊的在前面，點一下改成最新的在前面</sys:String>
+    <sys:String x:Key="Sort.Newest">最新在前</sys:String>
+    <sys:String x:Key="Sort.Newest.Tip">目前最新的在前面，點一下改成最舊的在前面</sys:String>
+    <sys:String x:Key="Hidden.Show">顯示隱藏項目</sys:String>
+    <sys:String x:Key="Hidden.Show.Tip">隱藏項目多半是 Windows 或軟體自己用的檔案，平常不用理會。這個選擇會記住</sys:String>
+    <sys:String x:Key="Hidden.Count">已藏 {0} 個隱藏項目</sys:String>
+    <sys:String x:Key="Hidden.Count.Tip">這個資料夾裡還有隱藏項目，勾選「顯示隱藏項目」就能看到</sys:String>
+
+    <sys:String x:Key="View.AllNotes.Title">所有備註</sys:String>
+    <sys:String x:Key="View.AllNotes.Description">你在各個資料夾寫過的備註和標籤都在這裡。</sys:String>
+    <sys:String x:Key="View.Missing.Title">失聯備註</sys:String>
+    <sys:String x:Key="View.Missing.Description">這些項目可能被搬走、改名，或放在沒接上的磁碟。備註還在，重新指定位置就能接回來。</sys:String>
+    <sys:String x:Key="View.Search.Title">搜尋結果</sys:String>
+    <sys:String x:Key="View.Search.Description">從所有資料夾的備註和標籤中找出來的項目。</sys:String>
+
+    <!-- 清單 -->
+    <sys:String x:Key="List.Name">檔案與資料夾清單</sys:String>
+    <sys:String x:Key="List.Header.Item">名稱與用途</sys:String>
+    <sys:String x:Key="List.Header.Note">我的備註</sys:String>
+    <sys:String x:Key="List.CountPrefix" xml:space="preserve">　共 </sys:String>
+    <sys:String x:Key="List.CountSuffix" xml:space="preserve"> 項</sys:String>
+    <sys:String x:Key="Entry.WriteNote">寫備註</sys:String>
+    <sys:String x:Key="Entry.WriteNote.Tip">寫備註（F2）</sys:String>
+    <sys:String x:Key="Entry.TagsOnly">只貼了標籤</sys:String>
+    <sys:String x:Key="Entry.Inherited">屬於「{0}」</sys:String>
+    <sys:String x:Key="Entry.Probe">可能和「{0}」有關</sys:String>
+    <sys:String x:Key="Entry.Hidden">隱藏項目</sys:String>
+    <sys:String x:Key="Entry.Facts.Tip">最後修改時間。單一檔案也會顯示大小，資料夾不計算大小</sys:String>
+    <sys:String x:Key="Entry.Ai">AI 說明：</sys:String>
+    <sys:String x:Key="Entry.MissingPath" xml:space="preserve">原本在 </sys:String>
+    <sys:String x:Key="Entry.Rebind">重新指定位置</sys:String>
+
+    <sys:String x:Key="Badge.Reparse">連結（不進入）</sys:String>
+    <sys:String x:Key="Badge.Reparse.Tip">這是通往別處的連結，DirTome 不會進去看，仍然可以寫備註。</sys:String>
+    <sys:String x:Key="Badge.Cloud">只在雲端（不觸發下載）</sys:String>
+    <sys:String x:Key="Badge.Cloud.Tip">內容還在雲端。DirTome 不會打開它，也不會讓它開始下載。</sys:String>
+    <sys:String x:Key="Badge.Missing">找不到位置</sys:String>
+
+    <!-- 空白狀態 -->
+    <sys:String x:Key="Empty.Folder.Title">這個資料夾是空的</sys:String>
+    <sys:String x:Key="Empty.Folder.Description">可以回上一層，或從左邊選另一個位置。</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Title">這裡只有隱藏項目</sys:String>
+    <sys:String x:Key="Empty.OnlyHidden.Description">勾選上方的「顯示隱藏項目」就能看到。</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Title">還沒有寫過備註</sys:String>
+    <sys:String x:Key="Empty.AllNotes.Description">從左邊打開「下載」或「桌面」，選一個常忘記用途的項目，寫一句話給以後的自己。</sys:String>
+    <sys:String x:Key="Empty.Missing.Title">沒有失聯的備註</sys:String>
+    <sys:String x:Key="Empty.Missing.Description">每一則備註都找得到對應的檔案或資料夾。</sys:String>
+    <sys:String x:Key="Empty.Search.Title">找不到符合的備註</sys:String>
+    <sys:String x:Key="Empty.Search.Description">這裡只搜尋你寫過的備註和標籤。換個字試試，或清除篩選回到原本的畫面。</sys:String>
+    <sys:String x:Key="Empty.ClearFilters">清除篩選</sys:String>
+
+    <!-- 右側：標題 -->
+    <sys:String x:Key="Inspector.Splitter">調整右側欄寬度</sys:String>
+    <sys:String x:Key="Inspector.Empty.Title">選一個項目看看</sys:String>
+    <sys:String x:Key="Inspector.Empty.Description">在這裡寫下它是什麼、為什麼留著。常見的資料夾也會附上用途說明。</sys:String>
+    <sys:String x:Key="Inspector.Folder">資料夾</sys:String>
+    <sys:String x:Key="Inspector.File">檔案</sys:String>
+    <sys:String x:Key="Inspector.ShowInExplorer">在檔案總管顯示</sys:String>
+    <sys:String x:Key="Inspector.Missing">原本的位置找不到這個項目了。你的備註還在，指定新位置就能接回來。</sys:String>
+
+    <!-- 右側：我的備註 -->
+    <sys:String x:Key="Note.Heading.Text">我的備註</sys:String>
+    <sys:String x:Key="Note.Ownership">只有你能修改，更新用途說明不會動到這裡。</sys:String>
+    <sys:String x:Key="Note.Placeholder">這是什麼？為什麼留著？寫給以後的自己看</sys:String>
+    <sys:String x:Key="Note.SaveFailed">這次沒有存成功，你寫的內容還在，請再試一次。</sys:String>
+    <sys:String x:Key="Note.Retry">重試</sys:String>
+    <sys:String x:Key="Note.Tags">標籤</sys:String>
+    <sys:String x:Key="Note.CommonTags">常用標籤，點一下貼上或取消</sys:String>
+    <sys:String x:Key="Note.NewTag.Placeholder">自己取一個，按 Enter 加入</sys:String>
+    <sys:String x:Key="Note.NewTag.Add">加入標籤</sys:String>
+    <sys:String x:Key="Note.RemoveTag">移除這個標籤</sys:String>
+    <sys:String x:Key="Note.LocalOnly">備註只存在這台電腦的 DirTome 裡，不會在你的資料夾放任何檔案。</sys:String>
+    <sys:String x:Key="Note.Shortcut">Ctrl+Enter 儲存並寫下一項</sys:String>
+
+    <!-- 右側：用途說明 -->
+    <sys:String x:Key="Purpose.Heading.Text">用途說明</sys:String>
+    <sys:String x:Key="Purpose.FileOnly">自動說明只會介紹常見的資料夾，單一檔案要請 AI 幫忙說明，或自己寫備註。</sys:String>
+    <sys:String x:Key="Purpose.Source.Rules">來自說明資料庫</sys:String>
+    <sys:String x:Key="Purpose.Source.Probe">來自本機比對</sys:String>
+    <sys:String x:Key="Purpose.Inherited">以下是上層資料夾的說明</sys:String>
+    <sys:String x:Key="Purpose.Details">詳細說明</sys:String>
+    <sys:String x:Key="Purpose.IfDeleted">如果刪掉會怎樣</sys:String>
+    <sys:String x:Key="Purpose.Advice">處理建議</sys:String>
+    <sys:String x:Key="Purpose.Probe">可能的歸屬</sys:String>
+    <sys:String x:Key="Purpose.Probe.Publisher">發行者：</sys:String>
+    <sys:String x:Key="Purpose.Probe.install_location">和這個軟體登記的安裝位置相同。</sys:String>
+    <sys:String x:Key="Purpose.Probe.name_or_publisher">名稱和這個已安裝的軟體或發行者相同。</sys:String>
+    <sys:String x:Key="Purpose.Probe.Unknown">和這台電腦上已安裝的軟體相符。</sys:String>
+    <sys:String x:Key="Purpose.Probe.Disclaimer">這只是比對出來的線索，可能不準，也不會影響安全燈號。</sys:String>
+    <sys:String x:Key="Purpose.Parent">上層資料夾</sys:String>
+    <sys:String x:Key="Parent.Whole">它是「{0}」的一部分，要處理時請以上層整包為準。</sys:String>
+    <sys:String x:Key="Parent.Inside">它在「{0}」裡面，說明資料庫沒有單獨介紹這一層。</sys:String>
+
+    <!-- 右側：AI 說明 -->
+    <sys:String x:Key="Ai.Ask.Folder">請 AI 說明這個資料夾</sys:String>
+    <sys:String x:Key="Ai.Ask.File">請 AI 說明這個檔案</sys:String>
+    <sys:String x:Key="Ai.Ask.More">請 AI 補充說明</sys:String>
+    <sys:String x:Key="Ai.Ask.Tip">先讓你看過、改過要問的內容，不會馬上送出</sys:String>
+    <sys:String x:Key="Ai.LightNotice">安全燈號只由說明資料庫判斷，不受 AI 影響。</sys:String>
+
+    <sys:String x:Key="Ai.Record.Heading">AI 說明</sys:String>
+    <sys:String x:Key="Ai.Record.Disclaimer">（僅供參考，不會改動安全燈號或你的備註）</sys:String>
+    <sys:String x:Key="Ai.Record.Source">來源：</sys:String>
+    <sys:String x:Key="Ai.Record.Model">模型：</sys:String>
+    <sys:String x:Key="Ai.Record.Updated">更新時間：</sys:String>
+    <sys:String x:Key="Ai.Record.AskAgain">重新問 AI</sys:String>
+    <sys:String x:Key="Ai.Record.Remove">移除 AI 說明</sys:String>
+    <sys:String x:Key="Ai.Record.Remove.Tip">只移除這段 AI 說明，你的備註和檔案都不會變動</sys:String>
+    <sys:String x:Key="AiSource.ManualPaste">手動貼回</sys:String>
+    <sys:String x:Key="AiSource.OpenAiCompatible">OpenAI 相容服務</sys:String>
+    <sys:String x:Key="AiSource.Ollama">本機 Ollama</sys:String>
+
+    <sys:String x:Key="Ai.Panel.Heading">問 AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Close">關閉提問</sys:String>
+    <sys:String x:Key="Ai.Panel.Prompt">要問的內容，可以先修改</sys:String>
+    <sys:String x:Key="Ai.Panel.Preparing">正在整理提問內容…</sys:String>
+    <sys:String x:Key="Ai.Panel.Privacy">預設不會讀取檔案內容，也不會帶入你的個人備註與標籤；複製或送出前，請先確認檔名、路徑與列出的子項目名稱是否含私人資訊。</sys:String>
+    <sys:String x:Key="Ai.Panel.Destination.OpenAiCompatible">按下送出後，上面的內容會傳到你在「程式設定」填的 OpenAI 相容服務。</sys:String>
+    <sys:String x:Key="Ai.Panel.Destination.Ollama">按下送出後，上面的內容會交給你在「程式設定」填的 Ollama。</sys:String>
+    <sys:String x:Key="Ai.Panel.Send">送出給 AI 說明</sys:String>
+    <sys:String x:Key="Ai.Panel.Copy">複製提問文字</sys:String>
+    <sys:String x:Key="Ai.Panel.Thinking">AI 正在思考… 關閉提問就會取消。</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToPaste">改成手動貼回 AI 回答</sys:String>
+    <sys:String x:Key="Ai.Panel.SwitchToDirect">改用 API／Ollama 直連</sys:String>
+    <sys:String x:Key="Ai.Panel.Step1">步驟 1　複製提問，貼到你常用的 AI 網頁</sys:String>
+    <sys:String x:Key="Ai.Panel.Step2">步驟 2　把 AI 的回答貼回來</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste">AI 的回答</sys:String>
+    <sys:String x:Key="Ai.Panel.Paste.Placeholder">把 AI 的回答貼在這裡</sys:String>
+    <sys:String x:Key="Ai.Panel.Save">儲存 AI 說明</sys:String>
+
+    <!-- 右側：判斷依據 -->
+    <sys:String x:Key="Evidence.Heading">判斷依據（進階）</sys:String>
+    <sys:String x:Key="Evidence.Path">完整路徑</sys:String>
+    <sys:String x:Key="Evidence.RuleId">規則編號</sys:String>
+    <sys:String x:Key="Evidence.InheritedFrom">沿用上層規則</sys:String>
+    <sys:String x:Key="Evidence.RequiredBy">誰需要它</sys:String>
+    <sys:String x:Key="Evidence.UserData">有沒有你的資料</sys:String>
+    <sys:String x:Key="Evidence.Recovery">沒了能不能復原</sys:String>
+    <sys:String x:Key="Evidence.ReasonCode">判斷代碼</sys:String>
+    <sys:String x:Key="Evidence.Conflicts">同時符合的規則</sys:String>
+    <sys:String x:Key="Evidence.Sources">參考資料</sys:String>
+
+    <sys:String x:Key="RequiredBy.system">Windows 需要它</sys:String>
+    <sys:String x:Key="RequiredBy.program">有軟體需要它</sys:String>
+    <sys:String x:Key="RequiredBy.none">沒有軟體一定要靠它</sys:String>
+    <sys:String x:Key="RequiredBy.Unknown">還不確定</sys:String>
+    <sys:String x:Key="UserData.true">可能有</sys:String>
+    <sys:String x:Key="UserData.false">沒有</sys:String>
+    <sys:String x:Key="UserData.Unknown">還不確定</sys:String>
+    <sys:String x:Key="Recovery.automatic">會自動重新產生</sys:String>
+    <sys:String x:Key="Recovery.manual">要自己重新下載或設定</sys:String>
+    <sys:String x:Key="Recovery.impossible">無法復原</sys:String>
+    <sys:String x:Key="Recovery.Unknown">還不確定</sys:String>
+
+    <!-- 安全燈號 -->
+    <sys:String x:Key="Light.Red">請保留</sys:String>
+    <sys:String x:Key="Light.Yellow">要留意</sys:String>
+    <sys:String x:Key="Light.Green">會自動重建</sys:String>
+    <sys:String x:Key="Light.White">還不清楚</sys:String>
+
+    <!-- 燈號原因：規則判斷 17 種，加上瀏覽時的 3 種狀態 -->
+    <sys:String x:Key="Reason.HARD_PROTECTED">這是電腦的重要位置，請保留原樣。</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_SYSTEM">Windows 要靠它才能正常運作。</sys:String>
+    <sys:String x:Key="Reason.REQUIRED_PROGRAM">有軟體要靠它才能正常執行。</sys:String>
+    <sys:String x:Key="Reason.USER_DATA_LOSS">裡面有你的資料，沒了可能找不回來。</sys:String>
+    <sys:String x:Key="Reason.INHERITED_RED_SUBTREE">上層資料夾需要保留，所以裡面的內容也一起保留。</sys:String>
+    <sys:String x:Key="Reason.RECOVERABLE_USER_DATA">裡面有你的資料，沒了要自己動手才能復原。</sys:String>
+    <sys:String x:Key="Reason.CONTRADICTORY_FACTS">現有資料的說法互相矛盾，請多留意。</sys:String>
+    <sys:String x:Key="Reason.MANUAL_REBUILD">裡面沒有你的資料，但沒了要自己重新下載或設定。</sys:String>
+    <sys:String x:Key="Reason.NOT_RECOVERABLE">裡面沒有你的資料，但沒了就無法復原。</sys:String>
+    <sys:String x:Key="Reason.AUTO_REBUILD">裡面沒有你的資料，軟體需要時會自己重新產生。</sys:String>
+    <sys:String x:Key="Reason.INSUFFICIENT_FACTS">目前知道的還不夠，先不下判斷。</sys:String>
+    <sys:String x:Key="Reason.INVALID_FACTS">這則說明的內容不完整，先不採用它的判斷。</sys:String>
+    <sys:String x:Key="Reason.FAIL_CLOSED_RULE">這則說明的格式有問題，先不採用它的判斷。</sys:String>
+    <sys:String x:Key="Reason.CONDITION_UNREADABLE">沒有權限查看內容，無法確認說明是否適用。</sys:String>
+    <sys:String x:Key="Reason.INVALID_PATH">無法辨識這個位置。</sys:String>
+    <sys:String x:Key="Reason.REPARSE_SKIPPED">這是通往別處的連結，DirTome 不會進去看。</sys:String>
+    <sys:String x:Key="Reason.NO_RULE">自動說明還沒有介紹到這個資料夾。可以請 AI 幫忙說明，或自己寫備註。</sys:String>
+    <sys:String x:Key="Reason.FILE_NO_RULE">自動說明只會介紹常見的資料夾，單一檔案要請 AI 幫忙說明，或自己寫備註。</sys:String>
+    <sys:String x:Key="Reason.MISSING">原本的位置找不到這個資料夾，暫時無法判斷。</sys:String>
+    <sys:String x:Key="Reason.UNAVAILABLE">目前無法讀取這個資料夾，暫時無法判斷。</sys:String>
+    <sys:String x:Key="Reason.Unknown">目前沒有足夠的資料可以判斷。</sys:String>
+
+    <!-- 程式設定 -->
+    <sys:String x:Key="Settings.Title">程式設定</sys:String>
+    <sys:String x:Key="Settings.Save">儲存設定</sys:String>
+    <sys:String x:Key="Settings.Save.Tip">儲存設定（Ctrl+S）</sys:String>
+    <sys:String x:Key="Settings.Close">關閉</sys:String>
+    <sys:String x:Key="Settings.Close.Tip">關閉（Esc）</sys:String>
+    <sys:String x:Key="Settings.Unsaved">有變更還沒儲存</sys:String>
+    <sys:String x:Key="Settings.Confirm">有變更還沒儲存，要先存起來嗎？</sys:String>
+    <sys:String x:Key="Settings.Confirm.Save">儲存並關閉</sys:String>
+    <sys:String x:Key="Settings.Confirm.Discard">不儲存</sys:String>
+    <sys:String x:Key="Settings.Confirm.Stay">繼續編輯</sys:String>
+
+    <sys:String x:Key="Settings.Browse.Heading">瀏覽與顯示</sys:String>
+    <sys:String x:Key="Settings.Browse.Description">打開資料夾時，要看到哪些項目、怎麼排。</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden">顯示隱藏的檔案與資料夾</sys:String>
+    <sys:String x:Key="Settings.Browse.ShowHidden.Hint">和清單上方的「顯示隱藏項目」是同一個開關。</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort">一般資料夾預設排序</sys:String>
+    <sys:String x:Key="Settings.Browse.Sort.Hint">進入資料夾時會先這樣排，隨時可以在清單上方改。</sys:String>
+    <sys:String x:Key="Settings.Browse.Descending">預設改為由大到小／最新優先</sys:String>
+    <sys:String x:Key="Settings.Browse.Downloads">進入「下載」時，預設將最新修改的排在最上面</sys:String>
+
+    <sys:String x:Key="Settings.Ai.Heading">AI 說明接入</sys:String>
+    <sys:String x:Key="Settings.Ai.Description">遇到不認識的檔案或資料夾時，要怎麼問 AI。</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual">免金鑰手動複製（預設）</sys:String>
+    <sys:String x:Key="Settings.Ai.Manual.Description">複製整理好的提問，貼到你常用的 AI 網頁，再把回答貼回來。不用申請任何東西。</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi">OpenAI 相容 API（自備金鑰）</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.Description">用你自己申請的金鑰直接提問，回答會自動存好。費用由服務商向你收取。</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama">本機 Ollama</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Description">用這台電腦上的 AI 模型回答，不用金鑰。要先自己安裝並啟動 Ollama。</sys:String>
+    <sys:String x:Key="Settings.Ai.BaseUrl">服務網址</sys:String>
+    <sys:String x:Key="Settings.Ai.OpenAi.BaseUrl.Hint">填到版本那一段就好，例如 https://api.openai.com/v1</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.BaseUrl.Hint">沒有改過 Ollama 設定的話，維持 http://127.0.0.1:11434 就好</sys:String>
+    <sys:String x:Key="Settings.Ai.Model">模型名稱</sys:String>
+    <sys:String x:Key="Settings.Ai.Ollama.Model.Hint">可以直接輸入。按「測試連線」後，也能從清單挑選已下載的模型。</sys:String>
+    <sys:String x:Key="Settings.Ai.Key">API 金鑰</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Saved">已安全保存於 Windows 認證管理員。要換新的才需要重新輸入。</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear">清除已存金鑰</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Clear.Tip">立即從 Windows 認證管理員刪除，不用再按儲存</sys:String>
+    <sys:String x:Key="Settings.Ai.Key.Notice">金鑰絕不寫入設定檔或資料庫。</sys:String>
+    <sys:String x:Key="Settings.Ai.Test">測試連線</sys:String>
+    <sys:String x:Key="Settings.Ai.Testing">正在測試連線…</sys:String>
+
+    <sys:String x:Key="Settings.Rules.Heading">用途說明資料庫</sys:String>
+    <sys:String x:Key="Settings.Rules.Description">常見資料夾的用途說明和安全燈號都來自這裡（規則庫）。</sys:String>
+    <sys:String x:Key="Settings.Rules.State">目前狀態</sys:String>
+    <sys:String x:Key="Settings.Rules.Loaded">已載入</sys:String>
+    <sys:String x:Key="Settings.Rules.NotLoaded">未載入</sys:String>
+    <sys:String x:Key="Settings.Rules.Count">說明條數</sys:String>
+    <sys:String x:Key="Settings.Rules.Revision">版號</sys:String>
+    <sys:String x:Key="Settings.Rules.Source">讀取位置</sys:String>
+    <sys:String x:Key="Settings.Rules.None">沒有</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom">自訂規則檔（.json.gz）</sys:String>
+    <sys:String x:Key="Settings.Rules.Custom.Placeholder">目前使用預設的說明資料庫</sys:String>
+    <sys:String x:Key="Settings.Rules.Pick">選擇規則檔…</sys:String>
+    <sys:String x:Key="Settings.Rules.Reset">恢復預設</sys:String>
+    <sys:String x:Key="Settings.Rules.Reload">立即重新載入</sys:String>
+    <sys:String x:Key="Settings.Rules.Hint">「立即重新載入」會馬上套用上面的選擇。下次開啟也要沿用，請再按「儲存設定」。</sys:String>
+
+    <sys:String x:Key="Settings.Data.Heading">本機資料位置</sys:String>
+    <sys:String x:Key="Settings.Data.Description">備註、標籤和 AI 說明都存在這台電腦，不會在你的資料夾放任何檔案。只有你按下「送出給 AI 說明」時，提問內容才會傳給你設定的服務。</sys:String>
+    <sys:String x:Key="Settings.Data.Folder">資料夾</sys:String>
+    <sys:String x:Key="Settings.Data.Database">資料庫檔案</sys:String>
+    <sys:String x:Key="Settings.Data.Open">開啟資料夾</sys:String>
+</ResourceDictionary>
