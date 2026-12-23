@@ -62,7 +62,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             LoadingText.Text = (string)FindResource("App.LoadFailed");
-            MessageBox.Show(this, ex.Message, (string)FindResource("App.LoadFailedTitle"));
+            MessageBox.Show(this, UserErrorFormatter.Format(ex), (string)FindResource("App.LoadFailedTitle"));
         }
     }
 

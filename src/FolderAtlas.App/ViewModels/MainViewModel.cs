@@ -264,7 +264,7 @@ public sealed class MainViewModel : ObservableObject
         BuildPinnedHotspots();
     }
 
-    private void Report(Exception error) => ErrorMessage = error.Message;
+    private void Report(Exception error) => ErrorMessage = UserErrorFormatter.Format(error);
 
     private void RefreshCommands()
     {

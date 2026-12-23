@@ -129,6 +129,14 @@ public sealed partial class InspectorViewModel
             if (!string.IsNullOrEmpty(key) && answer.Contains(key))
                 throw new AiExplanationException("內容包含金鑰，已停止儲存。");
         }
+        else if (action == AiAction.Paste)
+        {
+            string? savedKey = null;
+            try { savedKey = _secrets.GetSecret(ISecretStore.OpenAiApiKey)?.Trim(); }
+            catch (Exception) { }
+            if (!string.IsNullOrEmpty(savedKey) && (prompt.Contains(savedKey) || answer.Contains(savedKey)))
+                throw new AiExplanationException("內容包含金鑰，已停止儲存。");
+        }
 
         // FlushAsync also takes this lock before a refresh, rebind or shutdown.
         await _writer.WaitAsync(token);

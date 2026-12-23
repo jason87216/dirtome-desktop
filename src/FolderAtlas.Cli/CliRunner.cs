@@ -91,9 +91,14 @@ public sealed class CliRunner(TextWriter stdout, TextWriter stderr, TextReader s
             stderr.WriteLine($"參數錯誤：{ex.Message}。使用 --help 查看說明。");
             return UsageError;
         }
-        catch (Exception ex)
+        catch (CliRuntimeException ex)
         {
             stderr.WriteLine($"執行失敗：{ex.Message}");
+            return Failure;
+        }
+        catch (Exception ex)
+        {
+            stderr.WriteLine($"執行失敗：{UserErrorFormatter.Format(ex)}");
             return Failure;
         }
     }
@@ -252,7 +257,12 @@ public sealed class CliRunner(TextWriter stdout, TextWriter stderr, TextReader s
         var item = await FindAsync(OpenBrowser(args, OpenNotes(args)), path);
         var prompt = new DeidentifiedPromptBuilder(_folders).Build(item);
         // The JSON form also leaves out the real path, so either form is safe to pipe onward.
-        if (args.Has("--json")) Write(args, new { Type = item.ItemType, Prompt = prompt });
+        if (args.Has("--json")) Write(args, new
+        {
+            Type = item.ItemType,
+            Prompt = prompt,
+            Notice = "送出前請再確認檔名與子項目名稱是否含其他私人資訊。"
+        });
         else stdout.WriteLine(prompt);
     }
 
@@ -272,8 +282,10 @@ public sealed class CliRunner(TextWriter stdout, TextWriter stderr, TextReader s
     {
         if (await browser.InspectAsync(path) is { } item) return item;
         Win32FileMetadata.Read(path, out var missing);
-        throw new IOException(missing ? $"找不到 {path}" : $"無法讀取 {path}（權限不足，或上層是連結／僅限線上的資料夾）");
+        throw new CliRuntimeException(missing ? $"找不到 {path}" : $"無法讀取 {path}（權限不足，或上層是連結／僅限線上的資料夾）");
     }
+
+    private sealed class CliRuntimeException(string message) : Exception(message);
 
     private static string PathOperand(string[] operands)
     {

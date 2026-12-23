@@ -136,7 +136,7 @@
 
     <!-- 右側：用途說明 -->
     <sys:String x:Key="Purpose.Heading.Text">用途說明</sys:String>
-    <sys:String x:Key="Purpose.FileOnly">說明資料庫只介紹資料夾，不介紹單一檔案。</sys:String>
+    <sys:String x:Key="Purpose.FileOnly">自動說明只會介紹常見的資料夾，單一檔案要請 AI 幫忙說明，或自己寫備註。</sys:String>
     <sys:String x:Key="Purpose.Source.Rules">來自說明資料庫</sys:String>
     <sys:String x:Key="Purpose.Source.Probe">來自本機比對</sys:String>
     <sys:String x:Key="Purpose.Inherited">以下是上層資料夾的說明</sys:String>
@@ -237,8 +237,8 @@
     <sys:String x:Key="Reason.CONDITION_UNREADABLE">沒有權限查看內容，無法確認說明是否適用。</sys:String>
     <sys:String x:Key="Reason.INVALID_PATH">無法辨識這個位置。</sys:String>
     <sys:String x:Key="Reason.REPARSE_SKIPPED">這是通往別處的連結，FolderAtlas 不會進去看。</sys:String>
-    <sys:String x:Key="Reason.NO_RULE">說明資料庫還沒有介紹這個資料夾。知道用途的話，可以寫在下面的備註裡。</sys:String>
-    <sys:String x:Key="Reason.FILE_NO_RULE">說明資料庫只介紹資料夾，不介紹單一檔案。</sys:String>
+    <sys:String x:Key="Reason.NO_RULE">自動說明還沒有介紹到這個資料夾。可以請 AI 幫忙說明，或自己寫備註。</sys:String>
+    <sys:String x:Key="Reason.FILE_NO_RULE">自動說明只會介紹常見的資料夾，單一檔案要請 AI 幫忙說明，或自己寫備註。</sys:String>
     <sys:String x:Key="Reason.MISSING">原本的位置找不到這個資料夾，暫時無法判斷。</sys:String>
     <sys:String x:Key="Reason.UNAVAILABLE">目前無法讀取這個資料夾，暫時無法判斷。</sys:String>
     <sys:String x:Key="Reason.Unknown">目前沒有足夠的資料可以判斷。</sys:String>

@@ -9,6 +9,10 @@ namespace FolderAtlas.Core.Ai;
 public sealed class DeidentifiedPromptBuilder(IReadOnlyDictionary<string, string> folders,
     string? userName = null, string? computerName = null)
 {
+    private static readonly Regex EmailPattern = new(
+        @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
+        RegexOptions.CultureInvariant);
+
     public string Build(AtlasItemSnapshot item)
     {
         var path = item.NormalizedPath.Replace('\\', '/');
@@ -22,12 +26,16 @@ public sealed class DeidentifiedPromptBuilder(IReadOnlyDictionary<string, string
         // Replace once so short account names never rewrite the masks themselves.
         var pattern = string.Join("|", identities.Select(pair => Regex.Escape(pair.Value)).Prepend(@"/Users/[^/]+"));
         var redact = new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        string Clean(string value) => redact.Replace(value.Replace('\\', '/'), match =>
+        string Clean(string value)
         {
-            if (match.Value.StartsWith('/')) return "/Users/<USER>";
-            return identities.FirstOrDefault(pair => pair.Value.Equals(match.Value,
-                StringComparison.OrdinalIgnoreCase)).Mask ?? "<USER>";
-        }).Replace('\r', ' ').Replace('\n', ' ');
+            var masked = EmailPattern.Replace(value.Replace('\\', '/'), "<EMAIL>");
+            return redact.Replace(masked, match =>
+            {
+                if (match.Value.StartsWith('/')) return "/Users/<USER>";
+                return identities.FirstOrDefault(pair => pair.Value.Equals(match.Value,
+                    StringComparison.OrdinalIgnoreCase)).Mask ?? "<USER>";
+            }).Replace('\r', ' ').Replace('\n', ' ');
+        }
 
         var location = Clean(path);
         foreach (var (name, rawRoot) in folders.OrderByDescending(pair => pair.Value.Length))

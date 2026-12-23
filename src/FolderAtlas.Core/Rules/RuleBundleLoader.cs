@@ -78,7 +78,9 @@ public static class RuleBundleLoader
 
     private static RuleBundleLoadResult ReadGzip(string path)
     {
-        using var input = File.OpenRead(path);
+        var full = Path.GetFullPath(path);
+        Win32FileMetadata.EnsureNoReparseOrCloud(full);
+        using var input = File.OpenRead(full);
         if (input.Length is < 18 or > MaxCompressed) throw new InvalidDataException("規則包大小不符。");
         Span<byte> trailer = stackalloc byte[4];
         input.Seek(-4, SeekOrigin.End);

@@ -102,4 +102,23 @@ public class ViewModelTests : RepositoryTest
         Assert.False(model.HasFilters);
         Assert.Empty(model.Entries);
     }
+
+    [Fact]
+    public void UserErrorFormatterTranslatesRawEnglishSystemExceptions()
+    {
+        var denied = UserErrorFormatter.Format(new UnauthorizedAccessException("Access to the path 'C:\\Users\\defaultuser0' is denied."));
+        Assert.DoesNotContain("Access to the path", denied);
+        Assert.Contains("沒有權限", denied);
+
+        var missing = UserErrorFormatter.Format(new DirectoryNotFoundException("Could not find a part of the path 'Z:\\nope'."));
+        Assert.DoesNotContain("Could not find", missing);
+        Assert.Contains("找不到", missing);
+
+        var io = UserErrorFormatter.Format(new IOException("The process cannot access the file because it is being used."));
+        Assert.DoesNotContain("The process cannot access", io);
+
+        var mixed = UserErrorFormatter.Format(new IOException("The process cannot access 'C:\\Users\\報表.xlsx'."));
+        Assert.DoesNotContain("The process cannot access", mixed);
+        Assert.Contains("暫時無法讀取", mixed);
+    }
 }

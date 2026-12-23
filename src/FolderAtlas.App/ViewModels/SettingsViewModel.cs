@@ -200,8 +200,17 @@ public sealed class SettingsViewModel : ObservableObject
             if (save)
             {
                 var key = ApiKeyInput.Trim();
-                if (key.Length > 0 && new[] { draft.OpenAiBaseUrl, draft.OpenAiModel, draft.OllamaBaseUrl,
-                    draft.OllamaModel, draft.CustomRulesFilePath }.Any(field => field?.Contains(key) == true))
+                string? existingKey = null;
+                if (HasSavedApiKey)
+                {
+                    try { existingKey = _secrets.GetSecret(ISecretStore.OpenAiApiKey)?.Trim(); }
+                    catch (Exception) { }
+                }
+                var secretValues = new[] { key, existingKey }
+                    .Where(v => !string.IsNullOrEmpty(v)).Distinct(StringComparer.Ordinal).ToArray();
+                var plainFields = new[] { draft.OpenAiBaseUrl, draft.OpenAiModel, draft.OllamaBaseUrl,
+                    draft.OllamaModel, draft.CustomRulesFilePath }.Concat(draft.PinnedFolders);
+                if (secretValues.Any(secret => plainFields.Any(field => field?.Contains(secret!) == true)))
                     throw new AiExplanationException("其他設定欄位包含金鑰，請移除後再儲存。");
                 _store.Save(draft);
                 if (key.Length > 0)

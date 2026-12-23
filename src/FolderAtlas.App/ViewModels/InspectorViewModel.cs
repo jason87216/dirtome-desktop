@@ -202,7 +202,7 @@ public sealed partial class InspectorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SaveStatus = $"儲存失敗，請重試。{ex.Message}";
+            SaveStatus = $"儲存失敗：{FolderAtlas.Core.Services.UserErrorFormatter.Format(ex)}";
             HasSaveError = true;
             return false;
         }

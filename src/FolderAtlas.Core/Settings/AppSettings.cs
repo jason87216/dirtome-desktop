@@ -86,6 +86,7 @@ public sealed class JsonSettingsStore : ISettingsStore
     {
         try
         {
+            Win32.Win32FileMetadata.EnsureNoReparseOrCloud(_path);
             var value = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), Options);
             if (value is { OpenAiBaseUrl: not null, OpenAiModel: not null, OllamaBaseUrl: not null, OllamaModel: not null }
                 && Enum.IsDefined(value.AiMode) && Enum.IsDefined(value.DefaultSortField))
@@ -103,6 +104,7 @@ public sealed class JsonSettingsStore : ISettingsStore
 
     public void Save(AppSettings settings)
     {
+        Win32.Win32FileMetadata.EnsureNoReparseOrCloud(_path);
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var temp = $"{_path}.{Guid.NewGuid():N}.tmp";
         try

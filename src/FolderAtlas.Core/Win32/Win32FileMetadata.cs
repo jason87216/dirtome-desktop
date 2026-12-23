@@ -65,6 +65,33 @@ public static class Win32FileMetadata
     public static bool IsReparsePoint(string path) => Read(path)?.IsReparsePoint == true;
     public static bool IsCloudPlaceholder(string path) => Read(path)?.IsCloudPlaceholder == true;
 
+    /// <summary>Rejects paths whose target or any existing ancestor is a reparse point or cloud placeholder.</summary>
+    public static void EnsureNoReparseOrCloud(string rawPath)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var norm = WindowsPathHelper.NormalizePath(Path.GetFullPath(rawPath));
+        if (norm is not [_, ':', '/', ..] || !char.IsAsciiLetter(norm[0]) || norm.Contains('\0'))
+            throw new IOException("不支援這個本機檔案位置。");
+        var native = norm.Replace('/', '\\');
+        var end = 3;
+        while (true)
+        {
+            var attrs = GetFileAttributesW(native[..end]);
+            if (attrs == uint.MaxValue)
+            {
+                var err = Marshal.GetLastWin32Error();
+                if (err is 2 or 3) return; // Non-existent leaf/parent yet to be created; existing ancestors were clean.
+                return;
+            }
+            var meta = new FileMetadata(attrs);
+            if (meta.IsReparsePoint || meta.IsCloudPlaceholder)
+                throw new IOException("不支援透過連結或僅限線上的位置讀寫檔案。");
+            if (end == native.Length) return;
+            var next = native.IndexOf('\\', end + 1);
+            end = next < 0 ? native.Length : next;
+        }
+    }
+
     public static FolderIdentity? TryGetFolderIdentity(string path)
     {
         var norm = WindowsPathHelper.NormalizePath(path);

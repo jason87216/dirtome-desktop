@@ -29,6 +29,7 @@ public sealed class SqliteNoteRepository : INoteRepository, IAiRecordRepository
             databasePath = Path.Combine(local, "FolderAtlas", "user.db");
         }
         DatabasePath = Path.GetFullPath(databasePath);
+        Win32FileMetadata.EnsureNoReparseOrCloud(DatabasePath);
         Directory.CreateDirectory(DataDirectory);
         _connectionString = new SqliteConnectionStringBuilder
         {
