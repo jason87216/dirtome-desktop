@@ -121,4 +121,39 @@ public class ViewModelTests : RepositoryTest
         Assert.DoesNotContain("The process cannot access", mixed);
         Assert.Contains("暫時無法讀取", mixed);
     }
+
+    [Fact]
+    public async Task NavigateInputSupportsQuotedFoldersFilesEnvVarsAndFriendlyErrors()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Root, "AddrTest")).FullName;
+        var sub = Directory.CreateDirectory(Path.Combine(dir, "Sub")).FullName;
+        var file = Path.Combine(sub, "hello.txt");
+        File.WriteAllText(file, "hi");
+        var folders = new Dictionary<string, string> { ["Downloads"] = dir };
+        var browser = new FolderBrowserService(Notes, folders, [], new LocalProbeService([], folders));
+        var model = new MainViewModel(browser, Notes, new TestShell(), folders);
+        await model.InitializeAsync();
+
+        // Quoted folder path (as pasted from Explorer "Copy as path").
+        Assert.True(await model.NavigateInputAsync($" \"{sub}\" "));
+        Assert.Equal(WindowsPathHelper.NormalizePath(sub), model.CurrentPath);
+        Assert.Null(model.ErrorMessage);
+
+        // Quoted file path opens parent folder and selects the file.
+        Assert.True(await model.NavigateInputAsync($"\"{file}\""));
+        Assert.Equal(WindowsPathHelper.NormalizePath(sub), model.CurrentPath);
+        Assert.Equal("hello.txt", model.SelectedEntry?.DisplayName);
+
+        // Environment variable expansion.
+        Assert.True(await model.NavigateInputAsync("%TEMP%"));
+        Assert.Equal(WindowsPathHelper.NormalizePath(Path.GetTempPath()), model.CurrentPath);
+
+        // Missing path sets friendly Chinese error and returns false.
+        Assert.False(await model.NavigateInputAsync(Path.Combine(dir, "DoesNotExist")));
+        Assert.Contains("找不到", model.ErrorMessage);
+
+        // Invalid / UNC path rejected with friendly Chinese error.
+        Assert.False(await model.NavigateInputAsync(@"\\server\share"));
+        Assert.Contains("無法辨識", model.ErrorMessage);
+    }
 }

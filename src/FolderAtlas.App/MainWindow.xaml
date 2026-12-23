@@ -391,85 +391,145 @@
                     </Grid>
                 </DockPanel>
 
-                <!-- 路徑列 -->
-                <DockPanel DockPanel.Dock="Top" Margin="0,8,0,6" MinHeight="40">
-                    <DockPanel.Style>
-                        <Style TargetType="DockPanel">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding CurrentView}" Value="Folder"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DockPanel.Style>
-                    <Button Style="{StaticResource Button.Icon}" Content="&#xE74A;" Command="{Binding UpCommand}" VerticalAlignment="Top" Margin="0,4,4,0"
-                            ToolTip="{StaticResource Path.Up}" AutomationProperties.Name="{StaticResource Path.Up}"
-                            ToolTipService.ShowOnDisabled="True" />
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding OpenInExplorerCommand}"
-                            VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.OpenExplorer.Tip}"
-                            Content="{StaticResource Path.OpenExplorer}" />
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
-                            VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.Refresh}"
-                            AutomationProperties.Name="{StaticResource Path.Refresh}" />
-                    <Button x:Name="PinButton" DockPanel.Dock="Right" Command="{Binding TogglePinCurrentFolderCommand}" VerticalAlignment="Top"
-                            Margin="4,4,0,0" Visibility="{Binding CanPinCurrentFolder, Converter={StaticResource ShowWhen}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource Button.Crumb}">
-                                <Setter Property="MinHeight" Value="32" />
-                                <Setter Property="MinWidth" Value="32" />
-                                <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
-                                <Setter Property="ToolTip" Value="{StaticResource Path.Pin.Tip}" />
-                                <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pin}" />
+                <!-- 路徑列：平常是可點的路徑，編輯時整列換成輸入框 -->
+                <Grid DockPanel.Dock="Top">
+                    <DockPanel Margin="0,8,0,6" MinHeight="40">
+                        <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource Accent}" />
-                                        <Setter Property="ToolTip" Value="{StaticResource Path.Pinned.Tip}" />
-                                        <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pinned}" />
-                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentView}" Value="Folder"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    <!-- 編輯時只隱藏、不收合，下方清單才不會跳動 -->
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding CurrentView}" Value="Folder" />
+                                            <Condition Binding="{Binding IsEditingPath, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Hidden" />
+                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </Button.Style>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="PinIcon" FontSize="14">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
-                                        <Setter Property="Text" Value="&#xE718;" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True"><Setter Property="Text" Value="&#xE77A;" /></DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <!-- 中間欄較窄時只留圖釘，把位置讓給路徑 -->
-                            <TextBlock x:Name="PinText" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
-                                       Text="{Binding (AutomationProperties.Name), ElementName=PinButton}"
-                                       Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
-                        </StackPanel>
-                    </Button>
-                    <!-- 最多顯示兩行，較深的路徑先看到目前位置，往上捲可回到前面 -->
-                    <ScrollViewer MaxHeight="56" Margin="0,6,0,0" VerticalAlignment="Top" Focusable="False" ScrollChanged="BreadcrumbsChanged"
-                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="Separator" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="9"
-                                                   Foreground="{StaticResource Text.Tertiary}" />
-                                        <Button Style="{StaticResource Button.Crumb}" Command="{Binding Command}"
-                                                ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
-                                            <TextBlock Text="{Binding Title, Converter={StaticResource DisplayPath}}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
-                                        </Button>
-                                    </StackPanel>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
-                                            <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
+                        </DockPanel.Style>
+                        <Button Style="{StaticResource Button.Icon}" Content="&#xE74A;" Command="{Binding UpCommand}" VerticalAlignment="Top" Margin="0,4,4,0"
+                                ToolTip="{StaticResource Path.Up}" AutomationProperties.Name="{StaticResource Path.Up}"
+                                ToolTipService.ShowOnDisabled="True" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Command="{Binding OpenInExplorerCommand}"
+                                VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.OpenExplorer.Tip}"
+                                AutomationProperties.Name="{StaticResource Path.OpenExplorer}">
+                            <Grid>
+                                <!-- 中間欄較窄時改用圖示，把位置讓給路徑 -->
+                                <TextBlock x:Name="ExplorerText" Text="{StaticResource Path.OpenExplorer}"
+                                           Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
+                                <TextBlock Text="&#xE8A7;" FontSize="14" Margin="-4,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Visibility, ElementName=ExplorerText}" Value="Collapsed"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
+                                VerticalAlignment="Top" Margin="4,4,0,0" ToolTip="{StaticResource Path.Refresh}"
+                                AutomationProperties.Name="{StaticResource Path.Refresh}" />
+                        <Button x:Name="PinButton" DockPanel.Dock="Right" Command="{Binding TogglePinCurrentFolderCommand}" VerticalAlignment="Top"
+                                Margin="4,4,0,0" Visibility="{Binding CanPinCurrentFolder, Converter={StaticResource ShowWhen}}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource Button.Crumb}">
+                                    <Setter Property="MinHeight" Value="32" />
+                                    <Setter Property="MinWidth" Value="32" />
+                                    <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                                    <Setter Property="ToolTip" Value="{StaticResource Path.Pin.Tip}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pin}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                                            <Setter Property="ToolTip" Value="{StaticResource Path.Pinned.Tip}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{StaticResource Path.Pinned}" />
                                         </DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </DockPanel>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="PinIcon" FontSize="14">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                            <Setter Property="Text" Value="&#xE718;" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrentFolderPinned}" Value="True"><Setter Property="Text" Value="&#xE77A;" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <!-- 中間欄較窄時只留圖釘，把位置讓給路徑 -->
+                                <TextBlock x:Name="PinText" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           Text="{Binding (AutomationProperties.Name), ElementName=PinButton}"
+                                           Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
+                            </StackPanel>
+                        </Button>
+                        <!-- 點空白處或鉛筆就能輸入路徑 -->
+                        <Border x:Name="PathField" Margin="0,2,0,0" Padding="4,3" VerticalAlignment="Top" CornerRadius="4" BorderThickness="1"
+                                Background="{StaticResource Card.Background}" Cursor="IBeam" ToolTip="{StaticResource Path.Field.Tip}"
+                                MouseLeftButtonDown="PathFieldPressed" MouseLeftButtonUp="PathFieldReleased">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{StaticResource Border.Subtle}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Border.Input}" /></Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <DockPanel>
+                                <Button x:Name="EditPathButton" DockPanel.Dock="Right" Style="{StaticResource Button.Icon}" Content="&#xE70F;"
+                                        Width="28" Height="28" MinHeight="28" FontSize="13" Margin="4,0,0,0" VerticalAlignment="Top" Cursor="Arrow"
+                                        Click="EditPathClick" ToolTip="{StaticResource Path.Edit.Tip}" AutomationProperties.Name="{StaticResource Path.Edit}" />
+                                <!-- 最多顯示兩行，較深的路徑先看到目前位置，往上捲可回到前面 -->
+                                <ScrollViewer MaxHeight="56" VerticalAlignment="Top" Focusable="False" ScrollChanged="BreadcrumbsChanged"
+                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="Separator" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="9"
+                                                               Foreground="{StaticResource Text.Tertiary}" />
+                                                    <Button Style="{StaticResource Button.Crumb}" Command="{Binding Command}"
+                                                            ToolTip="{Binding Path, Converter={StaticResource DisplayPath}}">
+                                                        <TextBlock Text="{Binding Title, Converter={StaticResource DisplayPath}}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                                    </Button>
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                        <Setter TargetName="Separator" Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </DockPanel>
+                    <!-- 在所有備註、失聯、搜尋畫面也能叫出來 -->
+                    <DockPanel x:Name="PathEditor" Margin="0,8,0,6" Background="Transparent" LostKeyboardFocus="PathFocusLost">
+                        <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditingPath, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DockPanel.Style>
+                        <Button x:Name="GoPathButton" DockPanel.Dock="Right" Style="{StaticResource Button.Primary}" MinHeight="36" Margin="6,2,0,0"
+                                VerticalAlignment="Top" Click="GoPathClick" Content="{StaticResource Path.Go}"
+                                ToolTip="{StaticResource Path.Go.Tip}" AutomationProperties.Name="{StaticResource Path.Go.Tip}" />
+                        <TextBox x:Name="PathInputBox" Style="{StaticResource Input}" MinHeight="36" Margin="0,2,0,0" VerticalAlignment="Top"
+                                 Tag="{StaticResource Path.Input.Placeholder}" AutomationProperties.Name="{StaticResource Path.Input.Placeholder}" />
+                    </DockPanel>
+                </Grid>
 
                 <!-- 備註視圖標題 -->
                 <DockPanel DockPanel.Dock="Top" Margin="2,14,0,10">

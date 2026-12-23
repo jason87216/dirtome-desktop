@@ -121,3 +121,5 @@ model.SettingsRequested += (_, _) =>
 - **常用資料夾釘選（存於 `settings.json`）**：
   - `PinnedHotspots`（`IReadOnlyList<HotspotItemViewModel>`）：每項提供 `Title`、`Path`、`Command`（導覽）與 `RemoveCommand`（從側邊欄移除，不動資料夾與備註）。
   - `CanPinCurrentFolder`（唯讀布林，內建熱區為 false）、`IsCurrentFolderPinned`（唯讀布林）、`TogglePinCurrentFolderCommand`（釘選／取消釘選目前資料夾）、`AddPinnedFolderCommand`（選擇資料夾並釘選＋進入）、`UnpinFolderCommand`（傳入路徑字串移除釘選）。
+- **手動輸入／貼上路徑導覽**：
+  - `NavigateInputCommand`（參數為字串）與 `Task<bool> NavigateInputAsync(string? rawInput)`：支援直接貼上資料夾路徑、檔案總管「複製為路徑」帶雙引號的路徑、`%LOCALAPPDATA%` 等環境變數，以及**貼上單一檔案路徑時自動開上層資料夾並選取該檔案**（若為隱藏檔會自動開啟顯示隱藏項目）。回傳 `true` 表示導覽成功，`false` 時已填入白話中文 `ErrorMessage`。

@@ -39,7 +39,13 @@
     <sys:String x:Key="Path.Up">回上一層（Alt+↑）</sys:String>
     <sys:String x:Key="Path.Refresh">重新整理（F5）</sys:String>
     <sys:String x:Key="Path.OpenExplorer">在檔案總管開啟</sys:String>
-    <sys:String x:Key="Path.OpenExplorer.Tip">開啟選取的項目，沒有選取時開啟目前資料夾（Ctrl+E）</sys:String>
+    <sys:String x:Key="Path.OpenExplorer.Tip">在檔案總管開啟選取的項目，沒有選取時開啟目前資料夾（Ctrl+E）</sys:String>
+    <sys:String x:Key="Path.Field.Tip">點空白處就能輸入或貼上路徑</sys:String>
+    <sys:String x:Key="Path.Edit">編輯路徑</sys:String>
+    <sys:String x:Key="Path.Edit.Tip">編輯路徑，也可以直接貼上（Ctrl+L）</sys:String>
+    <sys:String x:Key="Path.Input.Placeholder">輸入或貼上資料夾或檔案路徑，按 Enter 前往</sys:String>
+    <sys:String x:Key="Path.Go">前往</sys:String>
+    <sys:String x:Key="Path.Go.Tip">前往這個路徑（Enter）</sys:String>
     <sys:String x:Key="Path.Pin">釘選到側邊欄</sys:String>
     <sys:String x:Key="Path.Pin.Tip">把目前的資料夾固定放在左側，下次點一下就到</sys:String>
     <sys:String x:Key="Path.Pinned">已釘選（點一下取消）</sys:String>

@@ -208,6 +208,7 @@
     <Style x:Key="Button.Crumb" TargetType="Button" BasedOn="{StaticResource Button.Base}">
         <Setter Property="Padding" Value="6,3" />
         <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Cursor" Value="Arrow" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{StaticResource Nav.Hover}" />
@@ -801,6 +802,7 @@
         </Setter>
     </Style>
     <Style TargetType="ScrollBar">
+        <Setter Property="Cursor" Value="Arrow" />
         <Setter Property="Width" Value="12" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Template">

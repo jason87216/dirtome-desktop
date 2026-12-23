@@ -109,6 +109,7 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public AsyncRelayCommand NavigateInputCommand { get; }
     public AsyncRelayCommand PickFolderCommand { get; }
     public AsyncRelayCommand ShowAllNotesCommand { get; }
     public AsyncRelayCommand ShowMissingNotesCommand { get; }
@@ -177,6 +178,7 @@ public sealed class MainViewModel : ObservableObject
         OpenSettingsCommand = new(_ => SettingsRequested?.Invoke(this, EventArgs.Empty));
         Inspector = new(notes, OnSaved, shell.OpenSource, Report, aiRecords, new(folders),
             _client, _secrets, shell.CopyText, _settings);
+        NavigateInputCommand = new(p => NavigateInputAsync(p as string), Report);
         PickFolderCommand = new(_ => shell.PickFolder() is { } path ? NavigateAsync(path) : Task.CompletedTask, Report);
         ShowAllNotesCommand = new(_ => LoadAsync(AtlasView.AllNotes, CurrentPath, clear: true), Report);
         ShowMissingNotesCommand = new(_ => LoadAsync(AtlasView.MissingNotes, CurrentPath, clear: true), Report);
@@ -284,7 +286,58 @@ public sealed class MainViewModel : ObservableObject
     public Task NavigateAsync(string path) => LoadAsync(AtlasView.Folder,
         NormalizePath(path) ?? throw new ArgumentException("不支援這個位置。"), clear: true);
 
-    private async Task LoadAsync(AtlasView view, string? path, bool clear = false, bool debounce = false)
+    /// <summary>Parses a user-typed or pasted path (supports quotes, %ENV% vars, folders, and files).</summary>
+    public void ClearError() => ErrorMessage = null;
+
+    public async Task<bool> NavigateInputAsync(string? rawInput)
+    {
+        var text = rawInput?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            ErrorMessage = "請輸入或貼上資料夾或檔案路徑。";
+            return false;
+        }
+        // Strip surrounding quotes produced by Windows Explorer's "Copy as path".
+        if (text.Length >= 2 && text[0] == '"' && text[^1] == '"') text = text[1..^1].Trim();
+        if (text.Contains('%')) text = Environment.ExpandEnvironmentVariables(text).Trim();
+        var norm = NormalizePath(text);
+        if (norm is null)
+        {
+            ErrorMessage = "無法辨識這個路徑（目前只支援本機磁碟路徑，例如 C:\\Users）。";
+            return false;
+        }
+        var meta = Win32FileMetadata.Read(norm, out var missing);
+        if (missing)
+        {
+            ErrorMessage = "找不到這個資料夾或檔案，請確認路徑有沒有打錯。";
+            return false;
+        }
+        if (meta is not { } info)
+        {
+            ErrorMessage = "無法開啟這個位置（可能沒有權限，或路徑經過連結／僅限線上的資料夾）。";
+            return false;
+        }
+        if (info.CanEnter)
+        {
+            await LoadAsync(AtlasView.Folder, norm, clear: true);
+            return ErrorMessage == null && !Inspector.HasPendingChanges && CurrentView == AtlasView.Folder
+                && string.Equals(CurrentPath, norm, StringComparison.OrdinalIgnoreCase);
+        }
+        // Pasted a file, junction, or cloud placeholder: open its parent folder and select it.
+        var parent = ParentOf(norm);
+        if (parent == null || Win32FileMetadata.Read(parent) is not { CanEnter: true })
+        {
+            ErrorMessage = info.IsDirectory
+                ? "無法直接進入這個資料夾（可能是連結、僅限線上或權限不足）。"
+                : "無法開啟這個檔案所在的資料夾。";
+            return false;
+        }
+        await LoadAsync(AtlasView.Folder, parent, clear: true, selectPath: norm);
+        return ErrorMessage == null && !Inspector.HasPendingChanges && CurrentView == AtlasView.Folder
+            && string.Equals(CurrentPath, parent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task LoadAsync(AtlasView view, string? path, bool clear = false, bool debounce = false, string? selectPath = null)
     {
         _load?.Cancel();
         using var request = new CancellationTokenSource();
@@ -314,7 +367,7 @@ public sealed class MainViewModel : ObservableObject
                 ? await _browser.BrowseAsync(path!, token)
                 : await _browser.FindNotesAsync(_search, _tag, target == AtlasView.MissingNotes, token);
             token.ThrowIfCancellationRequested();
-            var selection = SelectedEntry?.Path;
+            var selection = selectPath ?? SelectedEntry?.Path;
             var pathChanged = target == AtlasView.Folder && !string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase);
             _baseView = view;
             CurrentView = target;
@@ -323,6 +376,12 @@ public sealed class MainViewModel : ObservableObject
             Breadcrumbs = target == AtlasView.Folder ? BuildBreadcrumbs(path!) : [];
             if (pathChanged) ApplyDefaultSortForPath(path);
             _loadedEntries = items.Select(x => new AtlasEntryViewModel(x)).ToArray();
+            if (selectPath != null && !ShowHiddenFiles
+                && _loadedEntries.Any(x => x.Path.Equals(selectPath, StringComparison.OrdinalIgnoreCase) && x.IsHidden))
+            {
+                SaveSettingsQuietly(_settings with { ShowHiddenFiles = true });
+                Changed(nameof(ShowHiddenFiles));
+            }
             ApplyEntriesView(selection, clearSelectionFirst: true);
             Changed(nameof(CurrentView));
             Changed(nameof(CurrentPath));

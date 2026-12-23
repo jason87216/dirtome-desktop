@@ -23,6 +23,19 @@ public partial class MainWindow : Window
     private bool _closing;
     private bool _flushed;
     private bool _returnToList;
+    private bool _pathFieldPressed;
+    private bool _openingPath;
+    private bool _pathFailed;
+
+    private static readonly DependencyProperty IsEditingPathProperty =
+        DependencyProperty.Register(nameof(IsEditingPath), typeof(bool), typeof(MainWindow));
+
+    /// <summary>路徑列目前是輸入框（true）還是可點的路徑（false）。</summary>
+    public bool IsEditingPath
+    {
+        get => (bool)GetValue(IsEditingPathProperty);
+        private set => SetValue(IsEditingPathProperty, value);
+    }
 
     public MainWindow()
     {
@@ -113,12 +126,26 @@ public partial class MainWindow : Window
     private bool HandleShortcut(MainViewModel model, KeyEventArgs e)
     {
         var inList = EntryList.IsKeyboardFocusWithin;
+        var inPath = PathEditor.IsKeyboardFocusWithin;
         switch (e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers)
         {
             case (Key.F, ModifierKeys.Control):
                 SearchBox.Focus();
                 SearchBox.SelectAll();
                 return true;
+            case (Key.L, ModifierKeys.Control):
+            case (Key.D, ModifierKeys.Alt):
+                EditPath();
+                return true;
+            case (Key.Enter, ModifierKeys.None) when PathInputBox.IsKeyboardFocused:
+                OpenTypedPath();
+                return true;
+            case (Key.Escape, ModifierKeys.None) when inPath:
+                CancelPathEdit(model);
+                return true;
+            // 編輯路徑時，其餘按鍵都留給輸入框。
+            case var _ when inPath:
+                return false;
             case (Key.E, ModifierKeys.Control):
                 if (model.OpenInExplorerCommand.CanExecute(null)) model.OpenInExplorerCommand.Execute(null);
                 return true;
@@ -154,6 +181,84 @@ public partial class MainWindow : Window
             default:
                 return false;
         }
+    }
+
+    private void EditPath()
+    {
+        if (Model is not { } model) return;
+        if (!IsEditingPath)
+        {
+            _pathFailed = false;
+            PathInputBox.Text = model.CurrentPath?.Replace('/', '\\') ?? "";
+            IsEditingPath = true;
+        }
+        PathInputBox.Focus();
+        PathInputBox.SelectAll();
+    }
+
+    private async void OpenTypedPath()
+    {
+        if (_openingPath || Model is not { } model) return;
+        _openingPath = true;
+        try
+        {
+            // 備註沒存成功時會留在原位，這時也要保留剛貼上的路徑。
+            var opened = await model.NavigateInputAsync(PathInputBox.Text) && !model.Inspector.HasPendingChanges;
+            _pathFailed = !opened;
+            // 等待期間使用者已離開輸入框，就不搶回焦點。
+            if (!IsEditingPath) return;
+            if (opened)
+            {
+                IsEditingPath = false;
+                FocusList();
+            }
+            else PathInputBox.Focus();
+        }
+        finally
+        {
+            _openingPath = false;
+        }
+    }
+
+    private void CancelPathEdit(MainViewModel model)
+    {
+        IsEditingPath = false;
+        if (_pathFailed)
+        {
+            _pathFailed = false;
+            model.ClearError();
+        }
+        _returnToList = model.IsBusy;
+        FocusList();
+    }
+
+    private void EditPathClick(object sender, RoutedEventArgs e) => EditPath();
+
+    private void GoPathClick(object sender, RoutedEventArgs e) => OpenTypedPath();
+
+    // 按下和放開都在空白處才算，連點某一層時不會誤開輸入框。
+    private void PathFieldPressed(object sender, MouseButtonEventArgs e) => _pathFieldPressed = e.ClickCount == 1;
+
+    private void PathFieldReleased(object sender, MouseButtonEventArgs e)
+    {
+        if (_pathFieldPressed) EditPath();
+        _pathFieldPressed = false;
+    }
+
+    private void PathFocusLost(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // 切到別的視窗複製路徑（null）或用右鍵選單貼上時，保留輸入框。
+        if (e.NewFocus is null or System.Windows.Controls.ContextMenu or MenuItem) return;
+        if (e.NewFocus is Visual target && PathEditor.IsAncestorOf(target)) return;
+        // 滑鼠還按著時先不換版面，等放開再收，才不會讓點擊落空。
+        if (Mouse.LeftButton != MouseButtonState.Pressed) IsEditingPath = false;
+    }
+
+    protected override void OnPreviewMouseUp(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseUp(e);
+        if (IsEditingPath && !PathEditor.IsMouseOver)
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => IsEditingPath = false);
     }
 
     /// <summary>換頁後清單列會重建，載入完成再把鍵盤焦點放回清單。</summary>
