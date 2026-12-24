@@ -80,8 +80,10 @@ jobs:
         shell: pwsh
         run: |
           $outDir = "publish/DirTome-win-x64"
-          dotnet publish src/DirTome.App/DirTome.App.csproj -c Release -r win-x64 --self-contained false -o $outDir
-          dotnet publish src/DirTome.Cli/DirTome.Cli.csproj -c Release -r win-x64 --self-contained false -o "$outDir/cli"
+          dotnet publish src/DirTome.App/DirTome.App.csproj -c Release -r win-x64 --self-contained true -o $outDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish src/DirTome.Cli/DirTome.Cli.csproj -c Release -r win-x64 --self-contained true -o "$outDir/cli"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force -Path "$outDir/rules", "$outDir/cli/rules" | Out-Null
           Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/rules/"
           Copy-Item "../dirtome/dist/rules.windows.zh-TW.v1.json.gz" "$outDir/cli/rules/"
