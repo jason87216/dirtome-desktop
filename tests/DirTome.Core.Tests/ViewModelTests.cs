@@ -146,7 +146,7 @@ public class ViewModelTests : RepositoryTest
 
         // Environment variable expansion.
         Assert.True(await model.NavigateInputAsync("%TEMP%"));
-        Assert.Equal(WindowsPathHelper.NormalizePath(Path.GetTempPath()), model.CurrentPath);
+        Assert.Equal(WindowsPathHelper.NormalizePath(Environment.GetEnvironmentVariable("TEMP")), model.CurrentPath);
 
         // Missing path sets friendly Chinese error and returns false.
         Assert.False(await model.NavigateInputAsync(Path.Combine(dir, "DoesNotExist")));
