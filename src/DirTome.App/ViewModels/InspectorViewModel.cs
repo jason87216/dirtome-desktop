@@ -23,6 +23,7 @@ public sealed partial class InspectorViewModel : ObservableObject
 
     public AtlasEntryViewModel? Entry { get; private set; }
     public bool HasSelection => Entry != null;
+    public bool HasCurrentNote => Entry?.HasNote == true;
     public bool CanEdit => HasSelection && !_locked;
     public bool HasPendingChanges => _dirty.Count > 0;
     public string SaveStatus { get => _saveStatus; private set => Set(ref _saveStatus, value); }
@@ -60,6 +61,8 @@ public sealed partial class InspectorViewModel : ObservableObject
     public RelayCommand ToggleTagCommand { get; }
     public RelayCommand OpenSourceCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
+    public AsyncRelayCommand ClearNoteCommand { get; }
+    public RelayCommand CollapseNoteCommand { get; }
 
     internal InspectorViewModel(INoteRepository notes, Action saved, Action<string> openSource, Action<Exception> error,
         IAiRecordRepository? aiRecords = null, DeidentifiedPromptBuilder? prompts = null,
@@ -90,7 +93,13 @@ public sealed partial class InspectorViewModel : ObservableObject
             () => CanAskAi && HasAiRecord && !IsAiBusy);
         _notes = notes;
         _saved = saved;
-        SaveCommand = new(_ => FlushAsync(), error);
+        SaveCommand = new(_ => FlushAsync(), error, () => CanEdit && HasPendingChanges);
+        ClearNoteCommand = new(_ => ClearNoteAsync(), error, () => CanEdit && HasCurrentNote);
+        CollapseNoteCommand = new(_ =>
+        {
+            IsNoteExpanded = false;
+            if (HasPendingChanges) _ = FlushAsync();
+        }, () => HasSelection);
         AddTagCommand = new(p =>
         {
             var tag = (p as string ?? NewTag).Trim();
@@ -118,11 +127,18 @@ public sealed partial class InspectorViewModel : ObservableObject
 
     internal void Attach(AtlasEntryViewModel? entry)
     {
-        if (ReferenceEquals(entry, Entry)) return;
+        if (ReferenceEquals(entry, Entry))
+        {
+            ResetFilePreview();
+            return;
+        }
         if (HasPendingChanges) _ = FlushAsync();
         else SaveStatus = "";
         ClosePanel();
         Entry = entry;
+        Changed(nameof(IsFileSelection));
+        Changed(nameof(IncludeFilePreview));
+        NotifyPreviewAvailability();
         var software = entry?.Zone == BrowseZone.SystemSoftware;
         _noteExpanded = !software || entry!.HasNote;
         _detailExpanded = software;
@@ -134,7 +150,11 @@ public sealed partial class InspectorViewModel : ObservableObject
     internal void Lock(bool locked)
     {
         _locked = locked;
-        if (locked) _aiRequest?.Cancel();
+        if (locked)
+        {
+            _aiRequest?.Cancel();
+            ResetFilePreview();
+        }
         Changed(nameof(CanEdit));
         RefreshCommands();
     }
@@ -142,9 +162,20 @@ public sealed partial class InspectorViewModel : ObservableObject
     private void RefreshCommands()
     {
         RefreshAiCommands();
+        Changed(nameof(HasCurrentNote));
         AddTagCommand.Refresh();
         RemoveTagCommand.Refresh();
         ToggleTagCommand.Refresh();
+        SaveCommand.Refresh();
+        ClearNoteCommand.Refresh();
+        CollapseNoteCommand.Refresh();
+    }
+
+    private async Task ClearNoteAsync()
+    {
+        if (!CanEdit || Entry is null || !HasCurrentNote) return;
+        Edit("", []);
+        await FlushAsync();
     }
 
     private void Edit(string text, IReadOnlyList<string> tags)
@@ -153,8 +184,11 @@ public sealed partial class InspectorViewModel : ObservableObject
         Entry.Edit(text, tags);
         _dirty.Add(Entry);
         Changed(nameof(HasPendingChanges));
+        Changed(nameof(HasCurrentNote));
         Changed(nameof(NoteText));
         Changed(nameof(Tags));
+        SaveCommand.Refresh();
+        ClearNoteCommand.Refresh();
         SaveStatus = "尚未儲存";
         HasSaveError = false;
         _delay?.Cancel();
@@ -197,6 +231,9 @@ public sealed partial class InspectorViewModel : ObservableObject
             }
             SaveStatus = "已儲存";
             Changed(nameof(HasPendingChanges));
+            Changed(nameof(HasCurrentNote));
+            SaveCommand.Refresh();
+            ClearNoteCommand.Refresh();
             _saved();
             return true;
         }

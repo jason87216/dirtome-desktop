@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:DirTome.Core.Settings;assembly=DirTome.Core"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xml:lang="zh-TW" Title="{StaticResource Settings.Title}"
         Width="680" Height="640" MinWidth="580" MinHeight="520" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
@@ -30,6 +31,16 @@
         </Style>
         <Style x:Key="Path" TargetType="TextBox" BasedOn="{StaticResource Text.Selectable}">
             <Setter Property="FontSize" Value="13" />
+        </Style>
+        <!-- 狀態對照表的左欄名稱與右欄內容 -->
+        <Style x:Key="Name" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="Margin" Value="0,0,20,6" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
         </Style>
         <Style x:Key="SortChoice" TargetType="RadioButton" BasedOn="{StaticResource Segment}">
             <Setter Property="Tag" Value="{Binding IsChecked, RelativeSource={RelativeSource Self}}" />
@@ -123,12 +134,54 @@
                             <RadioButton x:Name="ManualMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Manual}"
                                          Tag="{StaticResource Settings.Ai.Manual.Description}"
                                          IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.ManualPrompt}}" />
+                            <RadioButton x:Name="LocalAgentMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.LocalAgent}"
+                                         Tag="{StaticResource Settings.Ai.LocalAgent.Description}"
+                                         IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.LocalAgent}}" />
                             <RadioButton x:Name="OpenAiMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.OpenAi}"
                                          Tag="{StaticResource Settings.Ai.OpenAi.Description}"
                                          IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.OpenAiCompatible}}" />
                             <RadioButton x:Name="OllamaMode" GroupName="AiMode" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Ollama}"
                                          Tag="{StaticResource Settings.Ai.Ollama.Description}"
                                          IsChecked="{Binding AiMode, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiConnectionMode.Ollama}}" />
+
+                            <!-- 本機 AI 助理（Antigravity / Claude Code / Codex / Gemini CLI） -->
+                            <StackPanel x:Name="LocalAgentFields">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AiMode}" Value="LocalAgent"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.LocalAgent.Choice}" />
+                                <Border Style="{StaticResource SegmentGroup}" HorizontalAlignment="Left">
+                                    <WrapPanel>
+                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Auto}"
+                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Auto}}" />
+                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Antigravity}"
+                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Antigravity}}" />
+                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Claude}"
+                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Claude}}" />
+                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Codex}"
+                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Codex}}" />
+                                        <RadioButton GroupName="LocalAgentKind" Style="{StaticResource SortChoice}" Content="{StaticResource Settings.Ai.LocalAgent.Gemini}"
+                                                     IsChecked="{Binding LocalAgent, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:LocalAgentKind.Gemini}}" />
+                                    </WrapPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.LocalAgent.Hint}" />
+                                <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Ai.LocalAgent.CustomPath}" />
+                                <TextBox Style="{StaticResource Input.Dimmable}" Text="{Binding LocalAgentExecutablePath, UpdateSourceTrigger=PropertyChanged}"
+                                         Tag="{StaticResource Settings.Ai.LocalAgent.CustomPath.Placeholder}"
+                                         AutomationProperties.Name="{StaticResource Settings.Ai.LocalAgent.CustomPath}" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding PickLocalAgentCommand}"
+                                            Content="{StaticResource Settings.Ai.LocalAgent.Pick}" />
+                                    <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding ClearLocalAgentPathCommand}"
+                                            Content="{StaticResource Settings.Ai.LocalAgent.Clear}" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Ai.LocalAgent.CustomPath.Hint}" />
+                            </StackPanel>
 
                             <!-- OpenAI 相容 -->
                             <StackPanel x:Name="OpenAiFields">
@@ -220,6 +273,38 @@
                                            AutomationProperties.LiveSetting="Polite" />
                             </Border>
                         </StackPanel>
+
+                        <!-- AI 解釋範圍 -->
+                        <StackPanel x:Name="ExplanationLevelArea" Margin="0,16,0,0" IsEnabled="{Binding CanEdit}">
+                            <TextBlock Style="{StaticResource Field}" Margin="0,0,0,8" Text="{StaticResource Settings.Ai.Level}" />
+                            <RadioButton x:Name="Level1" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.FoldersOnly}"
+                                         Tag="{StaticResource Settings.Ai.Level.FoldersOnly.Description}"
+                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.FoldersOnly}}" />
+                            <RadioButton x:Name="Level2" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.IncludeFileNames}"
+                                         Tag="{StaticResource Settings.Ai.Level.IncludeFileNames.Description}"
+                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.IncludeFileNames}}" />
+                            <RadioButton x:Name="Level3" GroupName="AiLevel" Style="{StaticResource Choice}" Content="{StaticResource Settings.Ai.Level.ReadFilePreview}"
+                                         Tag="{StaticResource Settings.Ai.Level.ReadFilePreview.Description}"
+                                         IsChecked="{Binding AiExplanationLevel, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={x:Static s:AiExplanationLevel.ReadFilePreview}}" />
+                            <StackPanel x:Name="PreviewLinesArea">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AiExplanationLevel}" Value="ReadFilePreview"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Style="{StaticResource Field}" Margin="0,4,0,4" Text="{StaticResource Settings.Ai.Lines}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="PreviewLinesInput" Style="{StaticResource Input.Dimmable}" Width="96"
+                                             Text="{Binding FilePreviewLineCountText, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{StaticResource Settings.Ai.Lines}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                               Text="{StaticResource Settings.Ai.Lines.Hint}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -231,17 +316,6 @@
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                            <Grid.Resources>
-                                <Style x:Key="Name" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
-                                    <Setter Property="Margin" Value="0,0,20,6" />
-                                    <Setter Property="FontSize" Value="13" />
-                                </Style>
-                                <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
-                                    <Setter Property="Margin" Value="0,0,0,6" />
-                                    <Setter Property="FontSize" Value="13" />
-                                    <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-                                </Style>
-                            </Grid.Resources>
                             <TextBlock Style="{StaticResource Name}" Text="{StaticResource Settings.Rules.State}" />
                             <TextBlock x:Name="RulesState" Grid.Column="1">
                                 <TextBlock.Style>
@@ -271,6 +345,35 @@
                                        AutomationProperties.LiveSetting="Polite" />
                         </Border>
 
+                        <!-- 線上更新規則包 -->
+                        <DockPanel Margin="0,10,0,0">
+                            <Button x:Name="UpdateRulesButton" DockPanel.Dock="Left" Style="{StaticResource Button.Secondary}"
+                                    Command="{Binding CheckRuleUpdateCommand}" Content="{StaticResource Settings.Rules.Update}" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{StaticResource Settings.Rules.Updating}" AutomationProperties.LiveSetting="Polite"
+                                       Visibility="{Binding IsUpdatingRules, Converter={StaticResource ShowWhen}}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Rules.Update.Hint}" />
+                        <Border x:Name="RuleUpdateResult" BorderThickness="1" CornerRadius="6" Padding="12,7" Margin="0,8,0,0"
+                                Visibility="{Binding RuleUpdateMessage, Converter={StaticResource ShowWhen}}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource Light.Yellow.Background}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Light.Yellow.Border}" />
+                                    <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Yellow.Text}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RuleUpdateSucceeded}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource Light.Green.Background}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource Light.Green.Border}" />
+                                            <Setter Property="TextElement.Foreground" Value="{StaticResource Light.Green.Text}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding RuleUpdateMessage}" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </Border>
+
                         <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Rules.Custom}" />
                         <TextBox Style="{StaticResource Input.Dimmable}" IsEnabled="{Binding CanEdit}"
                                  Text="{Binding CustomRulesFilePath, UpdateSourceTrigger=PropertyChanged}"
@@ -287,6 +390,72 @@
                     </StackPanel>
                 </Border>
 
+                <!-- AI Agent 與命令列 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Agent.Heading}" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{StaticResource Settings.Agent.Description}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Name}" Text="{StaticResource Settings.Agent.Cli}" />
+                            <StackPanel Grid.Column="1" Margin="0,0,0,8">
+                                <TextBlock x:Name="CliState">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                            <Setter Property="Margin" Value="0,0,0,2" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Text" Value="{StaticResource Settings.Agent.NotFound}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCliDetected}" Value="True"><Setter Property="Text" Value="{StaticResource Settings.Agent.Found}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBox Style="{StaticResource Path}"
+                                         Text="{Binding CliExecutablePath, Mode=OneWay, TargetNullValue={StaticResource Settings.Agent.NoPath}}"
+                                         AutomationProperties.Name="{StaticResource Settings.Agent.Cli.Path}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource Name}" Text="{StaticResource Settings.Agent.Skill}" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
+                                <TextBlock x:Name="SkillState">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
+                                            <Setter Property="Margin" Value="0,0,0,2" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Text" Value="{StaticResource Settings.Agent.NotFound}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSkillDetected}" Value="True"><Setter Property="Text" Value="{StaticResource Settings.Agent.Found}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBox Style="{StaticResource Path}"
+                                         Text="{Binding SkillFilePath, Mode=OneWay, TargetNullValue={StaticResource Settings.Agent.NoPath}}"
+                                         AutomationProperties.Name="{StaticResource Settings.Agent.Skill.Path}" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Margin="0,4,0,0">
+                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding CopyAgentPromptCommand}"
+                                    Content="{StaticResource Settings.Agent.Copy}" ToolTip="{StaticResource Settings.Agent.Copy.Tip}" />
+                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,8,4" Command="{Binding OpenCliFolderCommand}"
+                                    Content="{StaticResource Settings.Agent.OpenCli}" />
+                            <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding OpenSkillFolderCommand}"
+                                    Content="{StaticResource Settings.Agent.OpenSkill}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" Text="{StaticResource Settings.Agent.Notice}" />
+                        <Expander Style="{StaticResource Fold}" Header="{StaticResource Settings.Agent.Prompt}" Margin="0,8,0,0"
+                                  AutomationProperties.Name="{StaticResource Settings.Agent.Prompt}">
+                            <Border Background="{StaticResource Purpose.Background}" BorderBrush="{StaticResource Purpose.Border}"
+                                    BorderThickness="1" CornerRadius="6" Padding="12,10">
+                                <TextBox Style="{StaticResource Path}" MaxHeight="180" VerticalScrollBarVisibility="Auto"
+                                         Text="{Binding AgentSetupPrompt, Mode=OneWay}"
+                                         AutomationProperties.Name="{StaticResource Settings.Agent.Prompt.Text}" />
+                            </Border>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+
                 <!-- 本機資料位置 -->
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
@@ -300,6 +469,23 @@
                                  AutomationProperties.Name="{StaticResource Settings.Data.Database}" />
                         <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Margin="0,12,0,0"
                                 Command="{Binding OpenDataFolderCommand}" Content="{StaticResource Settings.Data.Open}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 隱私、安全與注意事項：主介面的提醒統一收在這裡 -->
+                <Border x:Name="NoticeCard" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Heading}" Text="{StaticResource Settings.Notice.Heading}" />
+                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Folders}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Folders.Text}" />
+                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Notes}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Notes.Text}" />
+                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Ai}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Ai.Text}" />
+                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Privacy}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Privacy.Text}" />
+                        <TextBlock Style="{StaticResource Field}" Text="{StaticResource Settings.Notice.Safety}" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Settings.Notice.Safety.Text}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

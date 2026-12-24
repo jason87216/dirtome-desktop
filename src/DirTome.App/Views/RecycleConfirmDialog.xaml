@@ -1,0 +1,206 @@
+<!-- DataContext 為 RecycleConfirmViewModel，每次開啟都重新建立。 -->
+<Window x:Class="DirTome.App.Views.RecycleConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xml:lang="zh-TW" Title="{StaticResource Recycle.Title}"
+        Width="580" MinWidth="480" MinHeight="320" SizeToContent="Height" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource App.Background}" Foreground="{StaticResource Text.Primary}"
+        FontFamily="{StaticResource Font.Text}" FontSize="14" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Card.Background}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Border.Subtle}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="CardIcon" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,3,10,0" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- 固定在底部：安全底線與按鈕 -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource Card.Background}" BorderBrush="{StaticResource Border.Subtle}"
+                BorderThickness="0,1,0,0" Padding="18,10,18,12">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Recycle.Promise}" />
+                <StackPanel Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource ShowWhen}}">
+                    <ProgressBar Height="3" BorderThickness="0" Background="{StaticResource Purpose.Border}" Foreground="{StaticResource Accent}"
+                                 IsIndeterminate="{Binding IsBusy}" AutomationProperties.Name="{StaticResource Recycle.Busy}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" Text="{StaticResource Recycle.Busy}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button x:Name="UninstallButton" Style="{StaticResource Button.Primary}" Command="{Binding OpenUninstallCommand}"
+                            Content="{StaticResource Recycle.Uninstall}"
+                            Visibility="{Binding IsProgramBody, Converter={StaticResource ShowWhen}}" />
+                    <!-- 不可設成預設按鈕，也不接受 Enter：只能用滑鼠點，或移到按鈕上按空白鍵 -->
+                    <Button x:Name="RecycleButton" IsDefault="False" KeyboardNavigation.AcceptsReturn="False" Margin="8,0,0,0"
+                            Command="{Binding ConfirmRecycleCommand}" Content="{StaticResource Recycle.Confirm}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+                                <Style.Triggers>
+                                    <!-- 程式本體：主要按鈕是解除安裝，這裡退成次要的警告樣式 -->
+                                    <DataTrigger Binding="{Binding IsProgramBody}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Card.Background}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource Light.Red.Border}" />
+                                        <Setter Property="Foreground" Value="{StaticResource Light.Red.Text}" />
+                                    </DataTrigger>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsProgramBody}" Value="True" />
+                                            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Background" Value="{StaticResource Light.Red.Background}" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button x:Name="CancelButton" IsCancel="True" Margin="8,0,0,0" MinWidth="72" Content="{StaticResource Recycle.Cancel}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 沒有移成功時固定在最上方，不會被捲走 -->
+        <Border x:Name="ErrorBanner" DockPanel.Dock="Top" Background="{StaticResource Light.Red.Background}"
+                BorderBrush="{StaticResource Light.Red.Border}" BorderThickness="0,0,0,1" Padding="18,10"
+                Visibility="{Binding ErrorMessage, Converter={StaticResource ShowWhen}}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource CardIcon}" Text="&#xE783;" Foreground="{StaticResource Light.Red.Text}" />
+                <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Foreground="{StaticResource Light.Red.Text}"
+                           Text="{Binding ErrorMessage}" AutomationProperties.LiveSetting="Assertive" />
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="18,16,18,4">
+
+                <!-- 個人備註：一律放最前面 -->
+                <Border Style="{StaticResource Card}" Background="{StaticResource Note.Background}" BorderBrush="{StaticResource Accent}"
+                        BorderThickness="2" Visibility="{Binding HasUserNote, Converter={StaticResource ShowWhen}}">
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xE70B;" Foreground="{StaticResource Accent}" />
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Foreground="{StaticResource Note.Heading}"
+                                       Text="{StaticResource Recycle.Note.Heading}" />
+                            <TextBox Style="{StaticResource Text.Selectable}" Margin="0,6,0,0" Block.LineHeight="22" MaxHeight="200"
+                                     VerticalScrollBarVisibility="Auto" Text="{Binding UserNoteText, Mode=OneWay}"
+                                     AutomationProperties.Name="{StaticResource Note.Heading.Text}"
+                                     Visibility="{Binding UserNoteText, Converter={StaticResource ShowWhen}}" />
+                            <ItemsControl ItemsSource="{Binding UserTags}" Focusable="False" Margin="0,8,0,0"
+                                          AutomationProperties.Name="{StaticResource Note.Tags}"
+                                          Visibility="{Binding UserTags.Count, Converter={StaticResource ShowWhen}}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Card.Background}" BorderBrush="{StaticResource Note.Border}"
+                                                BorderThickness="1" CornerRadius="10" Padding="8,1" Margin="0,0,5,4">
+                                            <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Accent}" TextWrapping="Wrap" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- 雲端同步 -->
+                <Border Style="{StaticResource Card}" Background="{StaticResource Light.Yellow.Background}" BorderBrush="{StaticResource Light.Yellow.Dot}"
+                        Visibility="{Binding IsCloudSynced, Converter={StaticResource ShowWhen}}">
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xE753;" Foreground="{StaticResource Light.Yellow.Text}" />
+                        <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Foreground="{StaticResource Light.Yellow.Text}"
+                                   Text="{StaticResource Recycle.Cloud}" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 已安裝軟體的程式檔案 -->
+                <Border Style="{StaticResource Card}" Background="{StaticResource Light.Yellow.Background}" BorderBrush="{StaticResource Light.Yellow.Border}"
+                        Visibility="{Binding IsProgramBody, Converter={StaticResource ShowWhen}}">
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xE7BA;" Foreground="{StaticResource Light.Yellow.Text}" />
+                        <TextBlock Style="{StaticResource Text.Body}" Foreground="{StaticResource Light.Yellow.Text}"
+                                   Text="{StaticResource Recycle.Program}" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 項目資訊 -->
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CardIcon}">
+                                    <Setter Property="FontSize" Value="20" />
+                                    <Setter Property="Text" Value="&#xE8A5;" />
+                                    <Setter Property="Foreground" Value="{StaticResource Text.Secondary}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFolder}" Value="True"><Setter Property="Text" Value="&#xE8B7;" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Recycle.Item}" />
+                            <TextBlock Style="{StaticResource Text.Title}" FontSize="16" Text="{Binding DisplayName}" />
+                            <TextBlock>
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+                                        <Setter Property="Text" Value="{StaticResource Inspector.File}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsFolder}" Value="True"><Setter Property="Text" Value="{StaticResource Inspector.Folder}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.Label}" Margin="0,8,0,2" Text="{StaticResource Recycle.Path}" />
+                            <TextBox Style="{StaticResource Text.Selectable}" FontSize="13"
+                                     Text="{Binding NormalizedPath, Mode=OneWay, Converter={StaticResource DisplayPath}}"
+                                     AutomationProperties.Name="{StaticResource Recycle.Path}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- 風險說明：建議保留的項目整張改成紅色 -->
+                <Border>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsRedWarning}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource Light.Red.Background}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource Light.Red.Dot}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <WrapPanel>
+                            <ContentControl Focusable="False" Content="{Binding SafetyLight}" ContentTemplate="{StaticResource SafetyPill}" Margin="0,1,10,0" />
+                            <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Text="{Binding RuleName}"
+                                       Visibility="{Binding RuleName, Converter={StaticResource ShowWhen}}" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Foreground="{StaticResource Light.Red.Text}" Margin="0,8,0,0"
+                                   Text="{StaticResource Recycle.Red}" Visibility="{Binding IsRedWarning, Converter={StaticResource ShowWhen}}" />
+                        <TextBlock Style="{StaticResource Text.Label}" Margin="0,8,0,0" Text="{StaticResource Purpose.IfDeleted}" />
+                        <TextBlock Style="{StaticResource Text.Body}" Text="{Binding IfDeleted}"
+                                   Visibility="{Binding IfDeleted, Converter={StaticResource ShowWhen}}" />
+                        <TextBlock Style="{StaticResource Text.Body}" Text="{StaticResource Recycle.NoInfo}"
+                                   Visibility="{Binding IfDeleted, Converter={StaticResource HideWhen}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

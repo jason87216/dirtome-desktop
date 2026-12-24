@@ -10,8 +10,9 @@ public sealed record HotspotItemViewModel(string Title, string? Path, ICommand C
 public sealed record BreadcrumbItemViewModel(string Title, string Path, ICommand Command);
 public sealed record TagFilterItemViewModel(string Tag, int Count, bool IsSelected, ICommand Command);
 
-public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot) : ObservableObject
+public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot, bool allowAiLight = false) : ObservableObject
 {
+    private bool _allowAiLight = allowAiLight;
     public AtlasItemSnapshot Snapshot { get; private set; } = snapshot;
     public long? ItemId => Snapshot.Note?.ItemId;
     public string Path => Snapshot.NormalizedPath;
@@ -33,8 +34,54 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot) : Observable
     public string NotePreview => NoteText.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0) ?? "";
     public AiRecord? AiRecord => Snapshot.AiRecord;
     public bool HasAiRecord => AiRecord != null;
-    public string? AiSummaryLine => AiRecord?.ResponseText.Split('\n')
-        .Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0);
+    public string? AiSummaryLine => ExtractSummaryLine(AiRecord?.ResponseText);
+    public bool PreferAiPurpose => AiRecord?.PreferAiPurpose == true;
+    public bool PreferAiLight => AiRecord?.PreferAiLight == true;
+    public SafetyLight? AiSuggestedLight => AiRecord?.SuggestedLight;
+    public bool IsUsingAiLight => _allowAiLight && IsFolder && PreferAiLight && AiSuggestedLight.HasValue;
+    public SafetyLight EffectiveSafetyLight => IsUsingAiLight ? AiSuggestedLight!.Value : SafetyLight;
+    public bool EffectiveHasLight => IsFolder && EffectiveSafetyLight != SafetyLight.White;
+    public bool ShowAiSummaryInList => !string.IsNullOrEmpty(AiSummaryLine)
+        && (string.IsNullOrEmpty(RuleName) || PreferAiPurpose);
+
+    internal void SetAllowAiLight(bool allow)
+    {
+        if (_allowAiLight == allow) return;
+        _allowAiLight = allow;
+        Changed(nameof(IsUsingAiLight));
+        Changed(nameof(EffectiveSafetyLight));
+        Changed(nameof(EffectiveHasLight));
+    }
+
+    internal static string? ExtractSummaryLine(string? responseText)
+    {
+        if (string.IsNullOrWhiteSpace(responseText)) return null;
+        string? fallback = null;
+        foreach (var raw in responseText.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || IsDivider(line)) continue;
+            var isHeading = line.StartsWith('#');
+            var cleaned = CleanMarkdownLine(line);
+            if (cleaned.Length == 0) continue;
+            fallback ??= cleaned;
+            if (!isHeading) return cleaned;
+        }
+        return fallback;
+    }
+
+    private static bool IsDivider(string line) =>
+        line.Length >= 3 && line.All(ch => ch is '-' or '=' or '*' or '_' or ' ');
+
+    private static string CleanMarkdownLine(string line)
+    {
+        var text = line.TrimStart('#', ' ', '\t', '-', '*', '•', '>');
+        text = text.Replace("**", "", StringComparison.Ordinal)
+            .Replace("__", "", StringComparison.Ordinal)
+            .Replace("`", "", StringComparison.Ordinal)
+            .Trim();
+        return text;
+    }
 
     internal void SetAiRecord(AiRecord? record)
     {
@@ -43,6 +90,13 @@ public sealed class AtlasEntryViewModel(AtlasItemSnapshot snapshot) : Observable
         Changed(nameof(AiRecord));
         Changed(nameof(HasAiRecord));
         Changed(nameof(AiSummaryLine));
+        Changed(nameof(PreferAiPurpose));
+        Changed(nameof(PreferAiLight));
+        Changed(nameof(AiSuggestedLight));
+        Changed(nameof(IsUsingAiLight));
+        Changed(nameof(EffectiveSafetyLight));
+        Changed(nameof(EffectiveHasLight));
+        Changed(nameof(ShowAiSummaryInList));
     }
 
     public bool HasLight => IsFolder && SafetyLight != SafetyLight.White;

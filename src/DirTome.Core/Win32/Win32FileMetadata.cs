@@ -92,15 +92,26 @@ public static class Win32FileMetadata
         }
     }
 
-    public static FolderIdentity? TryGetFolderIdentity(string path)
+    public static FolderIdentity? TryGetFolderIdentity(string path) => TryGetIdentity(path, folderOnly: true);
+
+    public static FolderIdentity? TryGetItemIdentity(string path) => TryGetIdentity(path, folderOnly: false);
+
+    private static FolderIdentity? TryGetIdentity(string path, bool folderOnly)
     {
         var norm = WindowsPathHelper.NormalizePath(path);
-        if (norm is null || Read(norm) is not { CanEnter: true }) return null;
+        if (norm is null || Read(norm) is not { IsReparsePoint: false, IsCloudPlaceholder: false } metadata ||
+            folderOnly && !metadata.IsDirectory) return null;
         const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
         using var handle = CreateFileW(norm.Replace('/', '\\'), 0, FileShare.ReadWrite | FileShare.Delete,
             0, FileMode.Open, backupSemantics | openReparsePoint, 0);
-        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
-            !new FileMetadata(info.Attributes).CanEnter) return null;
+        return TryGetHandleIdentity(handle, folderOnly);
+    }
+
+    internal static FolderIdentity? TryGetHandleIdentity(SafeFileHandle handle, bool folderOnly = false)
+    {
+        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info)) return null;
+        var metadata = new FileMetadata(info.Attributes);
+        if (metadata.IsReparsePoint || metadata.IsCloudPlaceholder || folderOnly && !metadata.IsDirectory) return null;
         return new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow);
     }
 }

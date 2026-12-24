@@ -15,9 +15,10 @@ public interface IAiExplanationClient
     Task<ConnectionTestResult> TestConnectionAsync(AppSettings settings, string? apiKey, CancellationToken ct);
 }
 
-public sealed class HttpAiExplanationClient(HttpClient? client = null) : IAiExplanationClient
+public sealed class HttpAiExplanationClient(HttpClient? client = null, LocalAgentAiClient? localAgent = null) : IAiExplanationClient
 {
     private static readonly HttpClient Shared = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private readonly LocalAgentAiClient _localAgent = localAgent ?? new LocalAgentAiClient();
 
     public static Uri ValidateBaseUrl(string url, AiConnectionMode mode)
     {
@@ -32,6 +33,8 @@ public sealed class HttpAiExplanationClient(HttpClient? client = null) : IAiExpl
 
     public async Task<string> AskAsync(AppSettings settings, string? apiKey, string prompt, CancellationToken ct)
     {
+        if (settings.AiMode == AiConnectionMode.LocalAgent)
+            return await _localAgent.AskAsync(settings.LocalAgent, settings.LocalAgentExecutablePath, prompt, ct).ConfigureAwait(false);
         var root = await SendAsync(settings, apiKey, prompt, ct).ConfigureAwait(false);
         if (settings.AiMode == AiConnectionMode.OpenAiCompatible)
         {
@@ -47,6 +50,8 @@ public sealed class HttpAiExplanationClient(HttpClient? client = null) : IAiExpl
 
     public async Task<ConnectionTestResult> TestConnectionAsync(AppSettings settings, string? apiKey, CancellationToken ct)
     {
+        if (settings.AiMode == AiConnectionMode.LocalAgent)
+            return await _localAgent.TestConnectionAsync(settings.LocalAgent, settings.LocalAgentExecutablePath).ConfigureAwait(false);
         try
         {
             var root = await SendAsync(settings, apiKey, null, ct).ConfigureAwait(false);
@@ -91,7 +96,7 @@ public sealed class HttpAiExplanationClient(HttpClient? client = null) : IAiExpl
             if (string.IsNullOrWhiteSpace(model)) throw new AiExplanationException("請先填寫模型名稱。");
             var messages = new[]
             {
-                new { role = "system", content = "請用繁體中文解釋檔案與資料夾用途。不要建議刪除或判定安全燈號。" },
+                new { role = "system", content = "請用繁體中文純文字精簡解釋檔案與資料夾用途，不要使用 Markdown 標題，不要建議刪除或判定安全燈號。" },
                 new { role = "user", content = prompt }
             };
             request.Content = openAi ? JsonContent.Create(new { model, messages })

@@ -22,6 +22,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly ISettingsStore _settingsStore;
     private readonly ISecretStore _secrets;
     private readonly IAiExplanationClient _client;
+    private readonly IAiRecordRepository? _aiRecords;
+    private readonly IReadOnlyDictionary<string, string> _folders;
+    private readonly SafeRecycleService? _recycle;
     private AppSettings _settings;
     private AtlasEntryViewModel[] _loadedEntries = [];
     private EntrySortField _sortField = EntrySortField.Name;
@@ -35,6 +38,12 @@ public sealed class MainViewModel : ObservableObject
     private CancellationTokenSource? _load;
     private int _tagVersion;
     internal Task PendingRefresh { get; private set; } = Task.CompletedTask;
+
+    private void TrackPending(Task next)
+    {
+        var previous = PendingRefresh;
+        PendingRefresh = previous.IsCompleted ? next : Task.WhenAll(previous, next);
+    }
     private IReadOnlyList<TagCount> _counts = [];
 
     public IReadOnlyList<HotspotItemViewModel> Hotspots { get; }
@@ -105,6 +114,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!Set(ref _selected, value)) return;
             Inspector.Attach(value);
+            EvaluateSelection();
             RefreshCommands();
         }
     }
@@ -131,6 +141,56 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand OpenSettingsCommand { get; }
     public event EventHandler? SettingsRequested;
 
+    public bool CanOpenBatchAi => CurrentView == AtlasView.Folder && CurrentPath != null && !IsBusy;
+    public bool CanOpenBatchAiForSelectedFolder => SelectedEntry is { CanEnter: true } && !IsBusy;
+    public RelayCommand OpenBatchAiCommand { get; }
+    public event EventHandler<BatchAiViewModel>? BatchAiRequested;
+
+    public BatchAiViewModel CreateBatchAiViewModel(string targetFolderPath) =>
+        new(targetFolderPath, _folders, _aiRecords ?? throw new InvalidOperationException("無法使用 AI 紀錄。"),
+            _client, _secrets, _shell, _settings,
+            () => TrackPending(LoadAsync(_baseView, CurrentPath, selectPath: SelectedEntry?.Path)),
+            _browser.CurrentRuleBundle.Rules);
+
+    private void OpenBatchAi(object? parameter)
+    {
+        var path = parameter is "selected" && SelectedEntry is { CanEnter: true } folder
+            ? folder.Path : CanOpenBatchAi ? CurrentPath : null;
+        if (path == null) return;
+        if (_aiRecords == null) { ErrorMessage = "無法使用 AI 紀錄。"; return; }
+        BatchAiRequested?.Invoke(this, CreateBatchAiViewModel(path));
+    }
+
+    public RecyclePreflightResult? SelectedRecyclePreflight { get; private set; }
+    public bool CanRequestRecycle => SelectedEntry != null && !IsBusy && SelectedRecyclePreflight is { CanRecycle: true };
+    public string? SelectedRecycleBlockMessage => SelectedEntry != null && SelectedRecyclePreflight is { CanRecycle: false } check
+        ? check.BlockMessage : null;
+    public AsyncRelayCommand RequestRecycleCommand { get; }
+    public event EventHandler<RecycleConfirmViewModel>? RecycleRequested;
+
+    private void EvaluateSelection()
+    {
+        SelectedRecyclePreflight = SelectedEntry is { } entry ? _recycle?.Evaluate(entry.Snapshot) : null;
+        Changed(nameof(SelectedRecyclePreflight));
+        Changed(nameof(SelectedRecycleBlockMessage));
+    }
+
+    private async Task RequestRecycleAsync()
+    {
+        if (_recycle == null || SelectedEntry is not { } entry || IsBusy) return;
+        if (Inspector.HasPendingChanges && !await Inspector.FlushAsync()) return;
+        if (SelectedEntry != entry || IsBusy || Inspector.HasPendingChanges) return;
+        EvaluateSelection();
+        RefreshCommands();
+        if (SelectedRecyclePreflight is not { CanRecycle: true } check)
+        {
+            ErrorMessage = SelectedRecycleBlockMessage;
+            return;
+        }
+        RecycleRequested?.Invoke(this, new(entry.Snapshot, check, _recycle, _shell,
+            () => TrackPending(LoadAsync(_baseView, CurrentPath))));
+    }
+
     public SettingsViewModel CreateSettingsViewModel()
     {
         var repository = _notes as SqliteNoteRepository;
@@ -138,27 +198,32 @@ public sealed class MainViewModel : ObservableObject
             repository?.DataDirectory ?? "", repository?.DatabasePath ?? "", ApplyUpdatedSettings);
     }
 
-    public void ApplyUpdatedSettings(AppSettings settings, RuleBundleLoadResult? reloadedRules)
+    public void ApplyUpdatedSettings(AppSettings? settings, RuleBundleLoadResult? reloadedRules)
     {
-        var prev = _settings;
-        _settings = settings;
-        Inspector.UpdateSettings(settings);
-        if (prev.ShowHiddenFiles != settings.ShowHiddenFiles) Changed(nameof(ShowHiddenFiles));
-        if (prev.DefaultSortField != settings.DefaultSortField
-            || prev.DefaultSortDescending != settings.DefaultSortDescending
-            || prev.SortDownloadsByModifiedDesc != settings.SortDownloadsByModifiedDesc)
+        if (settings != null)
         {
-            ApplyDefaultSortForPath(CurrentPath);
+            var prev = _settings;
+            _settings = settings;
+            var allowAiLight = settings.AiExplanationLevel == AiExplanationLevel.ReadFilePreview;
+            foreach (var entry in _loadedEntries) entry.SetAllowAiLight(allowAiLight);
+            Inspector.UpdateSettings(settings);
+            if (prev.ShowHiddenFiles != settings.ShowHiddenFiles) Changed(nameof(ShowHiddenFiles));
+            if (prev.DefaultSortField != settings.DefaultSortField
+                || prev.DefaultSortDescending != settings.DefaultSortDescending
+                || prev.SortDownloadsByModifiedDesc != settings.SortDownloadsByModifiedDesc)
+            {
+                ApplyDefaultSortForPath(CurrentPath);
+            }
+            BuildPinnedHotspots();
+            Changed(nameof(IsCurrentFolderPinned));
+            Changed(nameof(CanPinCurrentFolder));
         }
-        BuildPinnedHotspots();
-        Changed(nameof(IsCurrentFolderPinned));
-        Changed(nameof(CanPinCurrentFolder));
         if (reloadedRules != null)
         {
             _browser.ReloadRules(reloadedRules);
-            PendingRefresh = LoadAsync(_baseView, CurrentPath);
+            TrackPending(LoadAsync(_baseView, CurrentPath));
         }
-        else
+        else if (settings != null)
         {
             ApplyEntriesView();
         }
@@ -167,15 +232,23 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(FolderBrowserService browser, INoteRepository notes, IPlatformShellService shell,
         IReadOnlyDictionary<string, string> folders, ISettingsStore? settingsStore = null,
         ISecretStore? secrets = null, IAiRecordRepository? aiRecords = null, IAiExplanationClient? client = null,
-        RuleBundleLoadResult? ruleBundle = null, AppSettings? initialSettings = null)
+        RuleBundleLoadResult? ruleBundle = null, AppSettings? initialSettings = null,
+        SafeRecycleService? recycleService = null)
     {
         (_browser, _notes, _shell) = (browser, notes, shell);
         _settingsStore = settingsStore ?? new JsonSettingsStore();
         _secrets = secrets ?? new WindowsCredentialStore();
         _client = client ?? new HttpAiExplanationClient();
+        _folders = folders;
+        _aiRecords = aiRecords ?? notes as IAiRecordRepository;
+        if (recycleService != null && notes is SqliteNoteRepository repository)
+            recycleService = recycleService.WithProtectedDataDirectory(repository.DataDirectory);
+        _recycle = recycleService ?? (notes is IOperationLogRepository logs ? new SafeRecycleService(logs, folders) : null);
         _settings = initialSettings ?? _settingsStore.Load();
         if (ruleBundle != null) browser.ReloadRules(ruleBundle);
         OpenSettingsCommand = new(_ => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        OpenBatchAiCommand = new(OpenBatchAi, () => CanOpenBatchAi || CanOpenBatchAiForSelectedFolder);
+        RequestRecycleCommand = new(_ => RequestRecycleAsync(), Report, () => CanRequestRecycle);
         Inspector = new(notes, OnSaved, shell.OpenSource, Report, aiRecords, new(folders),
             _client, _secrets, shell.CopyText, _settings);
         NavigateInputCommand = new(p => NavigateInputAsync(p as string), Report);
@@ -270,6 +343,11 @@ public sealed class MainViewModel : ObservableObject
 
     private void RefreshCommands()
     {
+        Changed(nameof(CanOpenBatchAi));
+        Changed(nameof(CanOpenBatchAiForSelectedFolder));
+        Changed(nameof(CanRequestRecycle));
+        OpenBatchAiCommand.Refresh();
+        RequestRecycleCommand.Refresh();
         EnterCommand.Refresh();
         UpCommand.Refresh();
         OpenInExplorerCommand.Refresh();
@@ -375,7 +453,8 @@ public sealed class MainViewModel : ObservableObject
             Zone = target == AtlasView.Folder ? _browser.ClassifyZone(path!) : BrowseZone.PersonalClutter;
             Breadcrumbs = target == AtlasView.Folder ? BuildBreadcrumbs(path!) : [];
             if (pathChanged) ApplyDefaultSortForPath(path);
-            _loadedEntries = items.Select(x => new AtlasEntryViewModel(x)).ToArray();
+            var allowAiLight = _settings.AiExplanationLevel == AiExplanationLevel.ReadFilePreview;
+            _loadedEntries = items.Select(x => new AtlasEntryViewModel(x, allowAiLight)).ToArray();
             if (selectPath != null && !ShowHiddenFiles
                 && _loadedEntries.Any(x => x.Path.Equals(selectPath, StringComparison.OrdinalIgnoreCase) && x.IsHidden))
             {
@@ -426,7 +505,7 @@ public sealed class MainViewModel : ObservableObject
             _loadedEntries = _loadedEntries.Where(e => e.HasNote).ToArray();
             ApplyEntriesView(SelectedEntry?.Path);
         }
-        PendingRefresh = UpdateTagsAsync();
+        TrackPending(UpdateTagsAsync());
     }
 
     private void ApplyDefaultSortForPath(string? path)

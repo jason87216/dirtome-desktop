@@ -152,6 +152,20 @@ public class AiViewModelTests : RepositoryTest
     }
 
     [Fact]
+    public async Task RuleOnlyReloadKeepsCurrentMainSettings()
+    {
+        var main = Create();
+        main.ApplyUpdatedSettings(new() { AiMode = AiConnectionMode.Ollama, OllamaModel = "current", ShowHiddenFiles = true }, null);
+        main.ApplyUpdatedSettings(null!, new([], null, 8, true, null));
+        await main.PendingRefresh;
+        var current = main.CreateSettingsViewModel();
+        Assert.Equal(8, current.RulesRevision);
+        Assert.True(current.ShowHiddenFiles);
+        Assert.Equal(AiConnectionMode.Ollama, main.Inspector.CurrentAiMode);
+        Assert.Equal("current", current.OllamaModel);
+    }
+
+    [Fact]
     public async Task SettingsCommandsKeepKeySeparateAndNotifyMain()
     {
         var main = Create();
@@ -163,7 +177,7 @@ public class AiViewModelTests : RepositoryTest
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(Database, vm.DatabasePath);
         vm.OpenDataFolderCommand.Execute(null);
-        Assert.Equal(Root, _shell.Folder);
+        Assert.Equal(Notes.DataDirectory, _shell.Folder);
         vm.AiMode = AiConnectionMode.OpenAiCompatible;
         vm.ApiKeyInput = "sample";
         await vm.TestConnectionCommand.ExecuteAsync();

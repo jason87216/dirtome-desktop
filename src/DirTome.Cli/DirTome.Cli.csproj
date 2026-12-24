@@ -9,4 +9,10 @@
   <ItemGroup>
     <ProjectReference Include="../DirTome.Core/DirTome.Core.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('../../../dirtome/dist/rules.windows.zh-TW.v1.json.gz')">
+    <None Include="../../../dirtome/dist/rules.windows.zh-TW.v1.json.gz" Link="rules\rules.windows.zh-TW.v1.json.gz" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('../../../dirtome/dist/rules.windows.zh-TW.v1.json.gz') And Exists('../../../folderatlas-rules/dist/rules.windows.zh-TW.v1.json.gz')">
+    <None Include="../../../folderatlas-rules/dist/rules.windows.zh-TW.v1.json.gz" Link="rules\rules.windows.zh-TW.v1.json.gz" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

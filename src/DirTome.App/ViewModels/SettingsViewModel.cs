@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using DirTome.App.Services;
 using DirTome.Core.Ai;
 using DirTome.Core.Rules;
+using DirTome.Core.Services;
 using DirTome.Core.Settings;
 
 namespace DirTome.App.ViewModels;
@@ -11,7 +12,13 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly ISettingsStore _store;
     private readonly ISecretStore _secrets;
     private readonly IAiExplanationClient _client;
-    private readonly Action<AppSettings, RuleBundleLoadResult?> _apply;
+    private readonly Action<AppSettings?, RuleBundleLoadResult?> _apply;
+    private readonly AgentIntegrationInfo _agentIntegration;
+    private readonly IRuleBundleUpdater _ruleUpdater;
+    private bool _updatingRules, _ruleUpdateSucceeded;
+    private CancellationTokenSource? _updateCts;
+    private bool _disposed;
+    private string? _ruleUpdateMessage;
     private AppSettings _saved, _draft;
     private RuleBundleLoadResult _rules;
     private string? _activeRulesPath;
@@ -22,11 +29,14 @@ public sealed class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(AppSettings settings, ISettingsStore store, ISecretStore secrets,
         IAiExplanationClient client, IPlatformShellService shell, RuleBundleLoadResult rules,
-        string dataDirectory, string databasePath, Action<AppSettings, RuleBundleLoadResult?> apply)
+        string dataDirectory, string databasePath, Action<AppSettings?, RuleBundleLoadResult?> apply,
+        AgentIntegrationInfo? agentIntegration = null, IRuleBundleUpdater? ruleUpdater = null)
     {
         (_saved, _draft, _store, _secrets, _client, _rules, _apply) = (settings, settings, store, secrets, client, rules, apply);
         _activeRulesPath = settings.CustomRulesFilePath;
         (DataDirectoryPath, DatabasePath) = (dataDirectory, databasePath);
+        _agentIntegration = agentIntegration ?? AgentIntegrationLocator.Detect();
+        _ruleUpdater = ruleUpdater ?? new RuleBundleUpdater();
         try { _hasKey = secrets.HasSecret(ISecretStore.OpenAiApiKey); }
         catch (Exception) { StatusMessage = "無法讀取 Windows 認證管理員。"; }
         TestConnectionCommand = new(_ => TestAsync(), Report, () => CanEdit && AiMode != AiConnectionMode.ManualPrompt);
@@ -42,14 +52,65 @@ public sealed class SettingsViewModel : ObservableObject
         {
             if (shell.PickFile("規則包 (*.json.gz)|*.json.gz") is { } path) CustomRulesFilePath = path;
         }), () => CanEdit);
+        PickLocalAgentCommand = new(_ => TryRun(() =>
+        {
+            if (shell.PickFile("執行檔 (*.exe;*.cmd;*.bat)|*.exe;*.cmd;*.bat|所有檔案 (*.*)|*.*") is { } path)
+                LocalAgentExecutablePath = path;
+        }), () => CanEdit);
+        ClearLocalAgentPathCommand = new(_ => LocalAgentExecutablePath = null, () => CanEdit && !string.IsNullOrWhiteSpace(LocalAgentExecutablePath));
         ResetCustomRulesCommand = new(_ => CustomRulesFilePath = null, () => CanEdit);
         ReloadRulesCommand = new(_ => ApplyAsync(save: false), Report, () => CanEdit);
+        CheckRuleUpdateCommand = new(_ => CheckRuleUpdateAsync(), _ =>
+            RuleUpdateMessage = "無法完成規則更新，請稍後再試。", () => CanEdit);
         OpenDataFolderCommand = new(_ => TryRun(() => shell.OpenFolder(DataDirectoryPath)),
             () => !string.IsNullOrEmpty(DataDirectoryPath));
+        CopyAgentPromptCommand = new(_ => TryRun(() =>
+        {
+            shell.CopyText(AgentSetupPrompt);
+            StatusMessage = "已複製給 AI Agent 的接入提示。";
+        }, "無法複製提示，請稍後再試。"));
+        OpenCliFolderCommand = new(_ => TryRun(() => shell.OpenFolder(CliDirectoryPath!), "無法開啟命令列工具所在的資料夾。"),
+            () => !string.IsNullOrWhiteSpace(CliDirectoryPath));
+        OpenSkillFolderCommand = new(_ => TryRun(() => shell.OpenFolder(SkillDirectoryPath!), "無法開啟 Skill 所在的資料夾。"),
+            () => !string.IsNullOrWhiteSpace(SkillDirectoryPath));
         SaveCommand = new(_ => ApplyAsync(save: true), Report, () => CanEdit && HasUnsavedChanges);
     }
 
     public AiConnectionMode AiMode { get => _draft.AiMode; set => Edit(_draft with { AiMode = value }); }
+    public AiExplanationLevel AiExplanationLevel
+    {
+        get => _draft.AiExplanationLevel;
+        set => Edit(_draft with { AiExplanationLevel = value });
+    }
+    public int FilePreviewLineCount
+    {
+        get => _draft.FilePreviewLineCount;
+        set
+        {
+            var clamped = Math.Clamp(value, 1, 50);
+            Edit(_draft with { FilePreviewLineCount = clamped });
+            Changed(nameof(FilePreviewLineCountText));
+        }
+    }
+    public string FilePreviewLineCountText
+    {
+        get => _draft.FilePreviewLineCount.ToString();
+        set
+        {
+            if (int.TryParse(value?.Trim(), out var parsed))
+                FilePreviewLineCount = parsed;
+        }
+    }
+    public LocalAgentKind LocalAgent { get => _draft.LocalAgent; set => Edit(_draft with { LocalAgent = value }); }
+    public string? LocalAgentExecutablePath
+    {
+        get => _draft.LocalAgentExecutablePath;
+        set
+        {
+            var clean = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            Edit(_draft with { LocalAgentExecutablePath = clean });
+        }
+    }
     public string OpenAiBaseUrl { get => _draft.OpenAiBaseUrl; set => Edit(_draft with { OpenAiBaseUrl = value }); }
     public string OpenAiModel { get => _draft.OpenAiModel; set => Edit(_draft with { OpenAiModel = value }); }
     public string OllamaBaseUrl { get => _draft.OllamaBaseUrl; set => Edit(_draft with { OllamaBaseUrl = value }); }
@@ -92,18 +153,34 @@ public sealed class SettingsViewModel : ObservableObject
     public int? RulesRevision => _rules.Revision;
     public string? RulesSourcePath => _rules.SourcePath;
     public string? RulesErrorMessage => _rules.ErrorMessage;
+    public bool IsUpdatingRules { get => _updatingRules; private set => Set(ref _updatingRules, value); }
+    public string? RuleUpdateMessage { get => _ruleUpdateMessage; private set => Set(ref _ruleUpdateMessage, value); }
+    public bool RuleUpdateSucceeded { get => _ruleUpdateSucceeded; private set => Set(ref _ruleUpdateSucceeded, value); }
     public string DataDirectoryPath { get; }
     public string DatabasePath { get; }
+    public bool IsCliDetected => _agentIntegration.IsCliDetected;
+    public string? CliExecutablePath => _agentIntegration.CliExecutablePath;
+    public string? CliDirectoryPath => _agentIntegration.CliDirectoryPath;
+    public bool IsSkillDetected => _agentIntegration.IsSkillDetected;
+    public string? SkillFilePath => _agentIntegration.SkillFilePath;
+    public string? SkillDirectoryPath => _agentIntegration.SkillDirectoryPath;
+    public string AgentSetupPrompt => _agentIntegration.AgentSetupPrompt;
     public string? StatusMessage { get => _status; private set => Set(ref _status, value); }
     public bool HasUnsavedChanges => _draft != _saved || ApiKeyInput.Length > 0;
-    public bool CanEdit => !IsTestingConnection && !_loading;
+    public bool CanEdit => !_disposed && !IsTestingConnection && !_loading && !IsUpdatingRules;
 
     public AsyncRelayCommand TestConnectionCommand { get; }
     public RelayCommand ClearApiKeyCommand { get; }
+    public RelayCommand PickLocalAgentCommand { get; }
+    public RelayCommand ClearLocalAgentPathCommand { get; }
     public RelayCommand PickCustomRulesCommand { get; }
     public RelayCommand ResetCustomRulesCommand { get; }
     public AsyncRelayCommand ReloadRulesCommand { get; }
+    public AsyncRelayCommand CheckRuleUpdateCommand { get; }
     public RelayCommand OpenDataFolderCommand { get; }
+    public RelayCommand CopyAgentPromptCommand { get; }
+    public RelayCommand OpenCliFolderCommand { get; }
+    public RelayCommand OpenSkillFolderCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
 
     private void Edit(AppSettings value, [CallerMemberName] string? property = null)
@@ -132,15 +209,19 @@ public sealed class SettingsViewModel : ObservableObject
         Changed(nameof(HasUnsavedChanges));
         TestConnectionCommand.Refresh();
         ClearApiKeyCommand.Refresh();
+        PickLocalAgentCommand.Refresh();
+        ClearLocalAgentPathCommand.Refresh();
         PickCustomRulesCommand.Refresh();
         ResetCustomRulesCommand.Refresh();
         ReloadRulesCommand.Refresh();
+        CheckRuleUpdateCommand.Refresh();
         SaveCommand.Refresh();
     }
 
-    private void TryRun(Action action)
+    private void TryRun(Action action, string? failureMessage = null)
     {
         try { action(); }
+        catch (Exception) when (failureMessage != null) { StatusMessage = failureMessage; }
         catch (Exception ex) { Report(ex); }
     }
 
@@ -179,6 +260,69 @@ public sealed class SettingsViewModel : ObservableObject
         finally { IsTestingConnection = false; Refresh(); }
     }
 
+    public void CancelPending()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _updateCts?.Cancel();
+        Refresh();
+    }
+
+    private async Task CheckRuleUpdateAsync()
+    {
+        using var update = new CancellationTokenSource();
+        _updateCts = update;
+        IsUpdatingRules = true;
+        RuleUpdateMessage = null;
+        RuleUpdateSucceeded = false;
+        Refresh();
+        try
+        {
+            var result = await _ruleUpdater.UpdateAsync(RulesRevision, update.Token);
+            if (_disposed) return;
+            if (!result.InstalledNewBundle)
+            {
+                RuleUpdateSucceeded = result.Succeeded;
+                RuleUpdateMessage = result.Message;
+                return;
+            }
+
+            var customPath = _activeRulesPath;
+            var bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(customPath), update.Token);
+            if (_disposed) return;
+            if (!bundle.IsLoaded)
+            {
+                RuleUpdateMessage = "規則已下載，但無法重新載入。已保留原有規則，請檢查規則檔位置。";
+                return;
+            }
+            SetRules(customPath, bundle);
+            if (_disposed) return;
+            _apply(null, bundle);
+            RuleUpdateSucceeded = true;
+            RuleUpdateMessage = !string.IsNullOrWhiteSpace(customPath)
+                ? "新規則已下載到預設位置，載入時仍會優先使用自訂規則檔。"
+                : result.Message;
+        }
+        catch (OperationCanceledException) when (update.IsCancellationRequested) { }
+        finally
+        {
+            _updateCts = null;
+            IsUpdatingRules = false;
+            Refresh();
+        }
+    }
+
+    private void SetRules(string? customPath, RuleBundleLoadResult bundle)
+    {
+        _activeRulesPath = customPath;
+        _rules = bundle;
+        Changed(nameof(RulesLoaded));
+        Changed(nameof(RulesCount));
+        Changed(nameof(RulesRevision));
+        Changed(nameof(RulesSourcePath));
+        Changed(nameof(RulesErrorMessage));
+    }
+
     private async Task ApplyAsync(bool save)
     {
         _loading = true;
@@ -196,6 +340,7 @@ public sealed class SettingsViewModel : ObservableObject
             if (!save || draft.CustomRulesFilePath != _activeRulesPath || draft.CustomRulesFilePath != _saved.CustomRulesFilePath)
             {
                 bundle = await Task.Run(() => RuleBundleLoader.LoadDefaultWithInfo(draft.CustomRulesFilePath));
+                if (_disposed) return;
             }
             if (save)
             {
@@ -209,7 +354,7 @@ public sealed class SettingsViewModel : ObservableObject
                 var secretValues = new[] { key, existingKey }
                     .Where(v => !string.IsNullOrEmpty(v)).Distinct(StringComparer.Ordinal).ToArray();
                 var plainFields = new[] { draft.OpenAiBaseUrl, draft.OpenAiModel, draft.OllamaBaseUrl,
-                    draft.OllamaModel, draft.CustomRulesFilePath }.Concat(draft.PinnedFolders);
+                    draft.OllamaModel, draft.LocalAgentExecutablePath, draft.CustomRulesFilePath }.Concat(draft.PinnedFolders);
                 if (secretValues.Any(secret => plainFields.Any(field => field?.Contains(secret!) == true)))
                     throw new AiExplanationException("其他設定欄位包含金鑰，請移除後再儲存。");
                 _store.Save(draft);
@@ -222,17 +367,8 @@ public sealed class SettingsViewModel : ObservableObject
                 ApiKeyInput = "";
                 _saved = draft;
             }
-            if (bundle != null)
-            {
-                _activeRulesPath = draft.CustomRulesFilePath;
-                _rules = bundle;
-                Changed(nameof(RulesLoaded));
-                Changed(nameof(RulesCount));
-                Changed(nameof(RulesRevision));
-                Changed(nameof(RulesSourcePath));
-                Changed(nameof(RulesErrorMessage));
-            }
-            _apply(_saved, bundle);
+            if (bundle != null) SetRules(draft.CustomRulesFilePath, bundle);
+            if (!_disposed) _apply(save ? _saved : null, bundle);
             StatusMessage = save ? "設定已儲存。" : RulesLoaded ? "規則已重新載入。" : "無法載入規則。";
         }
         finally { _loading = false; Refresh(); }

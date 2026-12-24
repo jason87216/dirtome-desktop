@@ -1,8 +1,11 @@
-<!-- DataContext 為 InspectorViewModel；重綁與開啟位置的命令取自視窗的 MainViewModel。 -->
+<!-- DataContext 為 InspectorViewModel；重綁、開啟位置、批次問 AI 與移至資源回收筒的命令取自視窗的 MainViewModel。 -->
 <UserControl x:Class="DirTome.App.Views.InspectorPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <UserControl.Resources>
+        <sys:Boolean x:Key="FalseValue">False</sys:Boolean>
+        <sys:Boolean x:Key="TrueValue">True</sys:Boolean>
         <Style x:Key="AiCard" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Ai.Background}" />
             <Setter Property="BorderBrush" Value="{StaticResource Ai.Border}" />
@@ -69,11 +72,36 @@
                             </TextBlock>
                             <ContentControl Focusable="False" Content="{Binding Entry}" ContentTemplate="{StaticResource StateBadges}" />
                         </WrapPanel>
-                        <Button Style="{StaticResource Button.Secondary}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                Command="{Binding DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                ToolTip="{StaticResource Path.OpenExplorer.Tip}"
-                                Content="{StaticResource Inspector.ShowInExplorer}"
-                                Visibility="{Binding Entry.IsMissing, Converter={StaticResource HideWhen}}" />
+                        <!-- 找不到位置的項目只留下方的「重新指定位置」 -->
+                        <StackPanel Margin="0,10,0,0" Visibility="{Binding Entry.IsMissing, Converter={StaticResource HideWhen}}">
+                            <WrapPanel>
+                                <WrapPanel.Resources>
+                                    <!-- 預設欄寬下，檔案放得進一行，資料夾最多兩行 -->
+                                    <Style x:Key="Action" TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                                        <Setter Property="FontSize" Value="13" />
+                                        <Setter Property="Padding" Value="9,5" />
+                                        <Setter Property="Margin" Value="0,0,6,6" />
+                                    </Style>
+                                </WrapPanel.Resources>
+                                <Button Style="{StaticResource Action}"
+                                        Command="{Binding DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        ToolTip="{StaticResource Path.OpenExplorer.Tip}"
+                                        Content="{StaticResource Inspector.ShowInExplorer}" />
+                                <Button x:Name="BatchAiButton" Style="{StaticResource Action}"
+                                        Command="{Binding DataContext.OpenBatchAiCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="selected" ToolTip="{StaticResource Batch.Open.Selected.Tip}"
+                                        Content="{StaticResource Batch.Open.Selected}"
+                                        Visibility="{Binding DataContext.CanOpenBatchAiForSelectedFolder, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
+                                <!-- 不能移走時停用，並在提示和下方說明原因 -->
+                                <Button x:Name="RecycleButton" Style="{StaticResource Action}"
+                                        Command="{Binding DataContext.RequestRecycleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        ToolTip="{Binding DataContext.SelectedRecycleBlockMessage, RelativeSource={RelativeSource AncestorType=Window}, TargetNullValue={StaticResource Recycle.Open.Tip}}"
+                                        ToolTipService.ShowOnDisabled="True" Content="{StaticResource Recycle.Open}" />
+                            </WrapPanel>
+                            <TextBlock x:Name="RecycleBlocked" Style="{StaticResource Text.Caption}"
+                                       Text="{Binding DataContext.SelectedRecycleBlockMessage, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ShowWhen}}" />
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
 
@@ -116,6 +144,20 @@
                                                 </MultiDataTrigger.Conditions>
                                                 <Setter Property="Text" Value="{StaticResource Purpose.Source.Probe}" />
                                             </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding RuleName}" Value="{x:Null}" />
+                                                    <Condition Binding="{Binding HasAiRecord}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{StaticResource Purpose.Source.Ai}" />
+                                            </MultiDataTrigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding RuleName, Converter={StaticResource ShowWhen}}" Value="Visible" />
+                                                    <Condition Binding="{Binding HasAiRecord}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Text" Value="{StaticResource Purpose.Source.Both}" />
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
@@ -124,14 +166,43 @@
                                        Text="{StaticResource Purpose.Heading.Text}" />
                         </DockPanel>
 
-                        <TextBlock Style="{StaticResource Text.Body}" Margin="0,6,0,0" Text="{StaticResource Purpose.FileOnly}"
-                                   Visibility="{Binding Entry.IsFolder, Converter={StaticResource HideWhen}, FallbackValue=Collapsed}" />
+                        <TextBlock Margin="0,6,0,0" Text="{StaticResource Purpose.FileOnly}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Entry.IsFolder}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding HasAiRecord}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <StackPanel Margin="0,8,0,0" Visibility="{Binding Entry.IsFolder, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}">
                             <!-- L1 摘要 -->
-                            <ContentControl Focusable="False" Content="{Binding SafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
-                            <TextBlock Style="{StaticResource Text.Body}" Margin="0,6,0,0"
-                                       Text="{Binding ReasonCode, Converter={StaticResource TextLookup}, ConverterParameter=Reason.}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ContentControl Focusable="False" Content="{Binding EffectiveSafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
+                                <Border Style="{StaticResource Badge}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                        Visibility="{Binding IsUsingAiLight, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Text="{StaticResource Light.AiTag}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Margin="0,6,0,0"
+                                       Text="{Binding ReasonCode, Converter={StaticResource TextLookup}, ConverterParameter=Reason.}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding ReasonCode}" Value="NO_RULE" />
+                                                    <Condition Binding="{Binding HasAiRecord}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0" Text="{StaticResource Purpose.Inherited}"
                                        Visibility="{Binding InheritedFrom, Converter={StaticResource ShowWhen}}" />
                             <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Margin="0,8,0,0"
@@ -164,7 +235,6 @@
                                         </TextBlock>
                                         <TextBlock Style="{StaticResource Text.Caption}"
                                                    Text="{Binding ProbeHit.Kind, Converter={StaticResource TextLookup}, ConverterParameter=Purpose.Probe.}" />
-                                        <TextBlock Style="{StaticResource Text.Caption}" Text="{StaticResource Purpose.Probe.Disclaimer}" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding ParentHint, Converter={StaticResource ShowWhen}}">
                                         <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Purpose.Parent}" />
@@ -172,64 +242,9 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Expander>
-
-                            <!-- L3 判斷依據 -->
-                            <Expander Style="{StaticResource Fold}" Header="{StaticResource Evidence.Heading}">
-                                <StackPanel>
-                                    <StackPanel.Resources>
-                                        <Style TargetType="TextBlock" x:Key="Value" BasedOn="{StaticResource Text.Caption}">
-                                            <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
-                                            <Setter Property="Margin" Value="0,0,0,8" />
-                                        </Style>
-                                    </StackPanel.Resources>
-                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Path}" />
-                                    <TextBlock Style="{StaticResource Value}" Text="{Binding Entry.Path, Converter={StaticResource DisplayPath}}" />
-
-                                    <StackPanel Visibility="{Binding RuleId, Converter={StaticResource ShowWhen}}">
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.RequiredBy}" />
-                                        <TextBlock Style="{StaticResource Value}"
-                                                   Text="{Binding RequiredBy, Converter={StaticResource TextLookup}, ConverterParameter=RequiredBy.}" />
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.UserData}" />
-                                        <TextBlock Style="{StaticResource Value}"
-                                                   Text="{Binding UserData, Converter={StaticResource TextLookup}, ConverterParameter=UserData.}" />
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Recovery}" />
-                                        <TextBlock Style="{StaticResource Value}"
-                                                   Text="{Binding Recovery, Converter={StaticResource TextLookup}, ConverterParameter=Recovery.}" />
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.RuleId}" />
-                                        <TextBlock Style="{StaticResource Value}" Text="{Binding RuleId}" />
-                                    </StackPanel>
-                                    <StackPanel Visibility="{Binding InheritedFrom, Converter={StaticResource ShowWhen}}">
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.InheritedFrom}" />
-                                        <TextBlock Style="{StaticResource Value}" Text="{Binding InheritedFrom}" />
-                                    </StackPanel>
-                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.ReasonCode}" />
-                                    <TextBlock Style="{StaticResource Value}" Text="{Binding ReasonCode}" />
-
-                                    <StackPanel Margin="0,0,0,8" Visibility="{Binding Conflicts, Converter={StaticResource ShowWhen}}">
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Conflicts}" />
-                                        <ItemsControl ItemsSource="{Binding Conflicts}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate><TextBlock Style="{StaticResource Text.Caption}" Text="{Binding}" /></DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                    <StackPanel Visibility="{Binding Sources, Converter={StaticResource ShowWhen}}">
-                                        <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Sources}" />
-                                        <ItemsControl ItemsSource="{Binding Sources}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Button Style="{StaticResource Button.Link}" Content="{Binding}" Margin="0,2"
-                                                            Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                            CommandParameter="{Binding}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Expander>
                         </StackPanel>
 
-                        <!-- 已保存的 AI 說明 -->
+                        <!-- 已保存的 AI 說明（直接呈現於用途說明主區） -->
                         <Border x:Name="AiRecordCard" Style="{StaticResource AiCard}"
                                 Visibility="{Binding HasAiRecord, Converter={StaticResource ShowWhen}}">
                             <StackPanel>
@@ -238,7 +253,7 @@
                                                VerticalAlignment="Top" Foreground="{StaticResource Purpose.Heading}" />
                                     <TextBlock Style="{StaticResource Text.Caption}" LineHeight="22">
                                         <Run Text="{StaticResource Ai.Record.Heading}" FontSize="14" FontWeight="Bold"
-                                             Foreground="{StaticResource Purpose.Heading}" /><Run Text="{StaticResource Ai.Record.Disclaimer}" />
+                                             Foreground="{StaticResource Purpose.Heading}" />
                                     </TextBlock>
                                 </DockPanel>
                                 <!-- 只當文字顯示，不解析連結或命令 -->
@@ -263,8 +278,90 @@
                                     <Button Style="{StaticResource Button.Secondary}" Margin="0,0,0,4" Command="{Binding DeleteAiRecordCommand}"
                                             Content="{StaticResource Ai.Record.Remove}" ToolTip="{StaticResource Ai.Record.Remove.Tip}" />
                                 </WrapPanel>
+                                <!-- 規則與 AI 並存時：2 選 1 清單顯示 -->
+                                <StackPanel Margin="0,10,0,0" Visibility="{Binding CanChoosePurposeSource, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Margin="0,0,0,4" Text="{StaticResource Ai.Choose.Purpose}" />
+                                    <WrapPanel>
+                                        <RadioButton GroupName="PurposeDisplayChoice" Margin="0,0,14,4"
+                                                     Content="{StaticResource Ai.Choose.Rules}"
+                                                     IsChecked="{Binding PreferAiPurpose, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={StaticResource FalseValue}}" />
+                                        <RadioButton GroupName="PurposeDisplayChoice" Margin="0,0,0,4"
+                                                     Content="{StaticResource Ai.Choose.Ai}"
+                                                     IsChecked="{Binding PreferAiPurpose, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={StaticResource TrueValue}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                                <!-- 僅層級 3 且資料夾有 AI 推測燈號時：2 選 1 燈號來源 -->
+                                <StackPanel Margin="0,8,0,0" Visibility="{Binding CanChooseLightSource, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Margin="0,0,0,4" Text="{StaticResource Ai.Choose.Light}" />
+                                    <WrapPanel>
+                                        <RadioButton GroupName="LightDisplayChoice" Margin="0,0,14,4"
+                                                     Content="{StaticResource Ai.Choose.LightRules}"
+                                                     IsChecked="{Binding PreferAiLight, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={StaticResource FalseValue}}" />
+                                        <RadioButton GroupName="LightDisplayChoice" Margin="0,0,6,4"
+                                                     Content="{StaticResource Ai.Choose.LightAi}"
+                                                     IsChecked="{Binding PreferAiLight, Mode=TwoWay, Converter={StaticResource ChoiceOf}, ConverterParameter={StaticResource TrueValue}}" />
+                                        <ContentControl Focusable="False" VerticalAlignment="Center" Content="{Binding AiSuggestedLight}"
+                                                        ContentTemplate="{StaticResource SafetyPill}" />
+                                    </WrapPanel>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
+
+                        <!-- L3 判斷依據（資料夾進階資訊，放於說明下方） -->
+                        <Expander Style="{StaticResource Fold}" Header="{StaticResource Evidence.Heading}" Margin="0,6,0,0"
+                                  Visibility="{Binding Entry.IsFolder, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}">
+                            <StackPanel>
+                                <StackPanel.Resources>
+                                    <Style TargetType="TextBlock" x:Key="Value" BasedOn="{StaticResource Text.Caption}">
+                                        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                                        <Setter Property="Margin" Value="0,0,0,8" />
+                                    </Style>
+                                </StackPanel.Resources>
+                                <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Path}" />
+                                <TextBlock Style="{StaticResource Value}" Text="{Binding Entry.Path, Converter={StaticResource DisplayPath}}" />
+
+                                <StackPanel Visibility="{Binding RuleId, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.RequiredBy}" />
+                                    <TextBlock Style="{StaticResource Value}"
+                                               Text="{Binding RequiredBy, Converter={StaticResource TextLookup}, ConverterParameter=RequiredBy.}" />
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.UserData}" />
+                                    <TextBlock Style="{StaticResource Value}"
+                                               Text="{Binding UserData, Converter={StaticResource TextLookup}, ConverterParameter=UserData.}" />
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Recovery}" />
+                                    <TextBlock Style="{StaticResource Value}"
+                                               Text="{Binding Recovery, Converter={StaticResource TextLookup}, ConverterParameter=Recovery.}" />
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.RuleId}" />
+                                    <TextBlock Style="{StaticResource Value}" Text="{Binding RuleId}" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding InheritedFrom, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.InheritedFrom}" />
+                                    <TextBlock Style="{StaticResource Value}" Text="{Binding InheritedFrom}" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.ReasonCode}" />
+                                <TextBlock Style="{StaticResource Value}" Text="{Binding ReasonCode}" />
+
+                                <StackPanel Margin="0,0,0,8" Visibility="{Binding Conflicts, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Conflicts}" />
+                                    <ItemsControl ItemsSource="{Binding Conflicts}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate><TextBlock Style="{StaticResource Text.Caption}" Text="{Binding}" /></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding Sources, Converter={StaticResource ShowWhen}}">
+                                    <TextBlock Style="{StaticResource Text.Label}" Text="{StaticResource Evidence.Sources}" />
+                                    <ItemsControl ItemsSource="{Binding Sources}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource Button.Link}" Content="{Binding}" Margin="0,2"
+                                                        Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </Expander>
 
                         <!-- 還沒問過 AI：沒有規則的資料夾用主按鈕，其他用次要按鈕 -->
                         <StackPanel Margin="0,10,0,0">
@@ -276,44 +373,49 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <Button x:Name="AskAi" HorizontalAlignment="Left" Command="{Binding PrepareAiPromptCommand}" ToolTip="{StaticResource Ai.Ask.Tip}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
-                                        <Setter Property="Content" Value="{StaticResource Ai.Ask.File}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Entry.IsFolder}" Value="True">
-                                                <Setter Property="Content" Value="{StaticResource Ai.Ask.More}" />
-                                            </DataTrigger>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding Entry.IsFolder}" Value="True" />
-                                                    <Condition Binding="{Binding RuleName}" Value="{x:Null}" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button x:Name="AskAiFirst" HorizontalAlignment="Left" Command="{Binding PrepareAiPromptCommand}"
-                                    Content="{StaticResource Ai.Ask.Folder}" ToolTip="{StaticResource Ai.Ask.Tip}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding Entry.IsFolder}" Value="True" />
-                                                    <Condition Binding="{Binding RuleName}" Value="{x:Null}" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </MultiDataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <TextBlock Style="{StaticResource Text.Caption}" Margin="0,6,0,0" Text="{StaticResource Ai.LightNotice}"
-                                       Visibility="{Binding Entry.IsFolder, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
+                            <WrapPanel>
+                                <Button x:Name="AskAi" Margin="0,0,8,4" Command="{Binding PrepareAiPromptCommand}" ToolTip="{StaticResource Ai.Ask.Tip}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource Button.Secondary}">
+                                            <Setter Property="Content" Value="{StaticResource Ai.Ask.File}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Entry.IsFolder}" Value="True">
+                                                    <Setter Property="Content" Value="{StaticResource Ai.Ask.More}" />
+                                                </DataTrigger>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Entry.IsFolder}" Value="True" />
+                                                        <Condition Binding="{Binding RuleName}" Value="{x:Null}" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button x:Name="AskAiFirst" Margin="0,0,8,4" Command="{Binding PrepareAiPromptCommand}"
+                                        Content="{StaticResource Ai.Ask.Folder}" ToolTip="{StaticResource Ai.Ask.Tip}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Entry.IsFolder}" Value="True" />
+                                                        <Condition Binding="{Binding RuleName}" Value="{x:Null}" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button x:Name="AskBatchInPurpose" Style="{StaticResource Button.Secondary}" Margin="0,0,0,4"
+                                        Command="{Binding DataContext.OpenBatchAiCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="selected" Content="{StaticResource Batch.Open.Selected}"
+                                        ToolTip="{StaticResource Batch.Open.Selected.Tip}"
+                                        Visibility="{Binding DataContext.CanOpenBatchAiForSelectedFolder, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource ShowWhen}, FallbackValue=Collapsed}" />
+                            </WrapPanel>
                         </StackPanel>
 
                         <!-- 提問面板 -->
@@ -332,15 +434,27 @@
                                 <TextBox x:Name="PromptBox" Style="{StaticResource AiInput}" MinHeight="120" MaxHeight="220"
                                          Text="{Binding AiPromptDraft, UpdateSourceTrigger=PropertyChanged}" Tag="{StaticResource Ai.Panel.Preparing}"
                                          AutomationProperties.Name="{StaticResource Ai.Panel.Prompt}" />
-                                <Border Background="{StaticResource Cloud.Background}" CornerRadius="4" Padding="10,7" Margin="0,8,0,0">
-                                    <TextBlock Style="{StaticResource Text.Caption}" Foreground="{StaticResource Cloud.Text}"
-                                               Text="{StaticResource Ai.Panel.Privacy}" />
-                                </Border>
+                                <!-- 只有單獨問檔案、第 3 層且走直連時可勾；每次都要重新授權 -->
+                                <CheckBox x:Name="IncludePreviewCheck" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                          IsChecked="{Binding IncludeFilePreview, Mode=TwoWay}"
+                                          Visibility="{Binding CanIncludeFilePreview, Converter={StaticResource ShowWhen}}"
+                                          AutomationProperties.Name="{Binding Text, ElementName=IncludePreviewText}">
+                                    <CheckBox.Style>
+                                        <Style TargetType="CheckBox" BasedOn="{StaticResource Check}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAiBusy}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                    <TextBlock x:Name="IncludePreviewText" TextWrapping="Wrap">
+                                        <Run Text="{StaticResource Ai.Panel.Preview.Before}" /><Run Text="{Binding ConfiguredPreviewLines, Mode=OneWay}" /><Run Text="{StaticResource Ai.Panel.Preview.After}" />
+                                    </TextBlock>
+                                </CheckBox>
+                                <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0" Text="{Binding FilePreviewRestrictionNotice}"
+                                           Visibility="{Binding FilePreviewRestrictionNotice, Converter={StaticResource ShowWhen}}" />
 
                                 <!-- 直連：送出 -->
                                 <StackPanel Margin="0,10,0,0" Visibility="{Binding IsDirectAiMode, Converter={StaticResource ShowWhen}}">
-                                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,0,0,8"
-                                               Text="{Binding CurrentAiMode, Converter={StaticResource TextLookup}, ConverterParameter=Ai.Panel.Destination.}" />
                                     <WrapPanel>
                                         <Button x:Name="SendAi" Style="{StaticResource Button.Primary}" Margin="0,0,8,4" Command="{Binding AskAiDirectCommand}"
                                                 IsEnabled="{Binding CanAskAiDirect}" Content="{StaticResource Ai.Panel.Send}" />
@@ -431,16 +545,19 @@
                         CornerRadius="8" Padding="14,12"
                         Visibility="{Binding IsNoteExpanded, Converter={StaticResource ShowWhen}}">
                     <StackPanel>
-                        <DockPanel>
+                        <DockPanel Margin="0,0,0,8">
                             <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE70F;" Margin="0,0,8,0"
                                        Foreground="{StaticResource Note.Heading}" />
+                            <Button x:Name="CollapseNoteButton" DockPanel.Dock="Right" Style="{StaticResource Button.Icon}"
+                                    Width="28" Height="28" MinHeight="28" FontSize="11" Margin="8,0,0,0" Content="&#xE70E;"
+                                    Command="{Binding CollapseNoteCommand}" ToolTip="{StaticResource Note.Collapse}"
+                                    AutomationProperties.Name="{StaticResource Note.Collapse}" />
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Text.Caption}" VerticalAlignment="Center"
                                        Text="{Binding SaveStatus}" AutomationProperties.LiveSetting="Polite"
                                        Visibility="{Binding HasSaveError, Converter={StaticResource HideWhen}}" />
-                            <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" Foreground="{StaticResource Note.Heading}"
+                            <TextBlock Style="{StaticResource Text.Body}" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource Note.Heading}"
                                        Text="{StaticResource Note.Heading.Text}" />
                         </DockPanel>
-                        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,2,0,8" Text="{StaticResource Note.Ownership}" />
 
                         <DockPanel Margin="0,0,0,8" Visibility="{Binding HasSaveError, Converter={StaticResource ShowWhen}}">
                             <Button DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" Margin="8,0,0,0" VerticalAlignment="Top"
@@ -454,6 +571,13 @@
                                  AutomationProperties.Name="{StaticResource Note.Heading.Text}"
                                  AcceptsReturn="True" TextWrapping="Wrap" Block.LineHeight="22" VerticalContentAlignment="Top"
                                  VerticalScrollBarVisibility="Auto" MinHeight="116" MaxHeight="260" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="SaveNoteButton" Style="{StaticResource Button.Primary}" Margin="0,0,8,4"
+                                    Command="{Binding SaveCommand}" Content="{StaticResource Note.Save}" />
+                            <Button x:Name="ClearNoteButton" Style="{StaticResource Button.Secondary}" Margin="0,0,0,4"
+                                    Command="{Binding ClearNoteCommand}" Content="{StaticResource Note.Clear}"
+                                    ToolTip="{StaticResource Note.Clear.Tip}" />
+                        </WrapPanel>
                         <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" Text="{StaticResource Note.Shortcut}" />
 
                         <TextBlock Style="{StaticResource Text.Label}" Margin="0,12,0,6" Text="{StaticResource Note.Tags}" />
@@ -506,7 +630,6 @@
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding AddTagCommand}" /></TextBox.InputBindings>
                             </TextBox>
                         </DockPanel>
-                        <TextBlock Style="{StaticResource Text.Caption}" Margin="0,12,0,0" Text="{StaticResource Note.LocalOnly}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

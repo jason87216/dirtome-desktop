@@ -57,6 +57,16 @@ public partial class SettingsWindow : Window
         SaveAndCloseButton.Focus();
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        if (Model is { } model)
+        {
+            model.PropertyChanged -= ModelChanged;
+            model.CancelPending();
+        }
+        base.OnClosed(e);
+    }
+
     // 下拉選單展開時，Esc 會先被它用來收合，不會傳到這裡。
     protected override void OnKeyDown(KeyEventArgs e)
     {

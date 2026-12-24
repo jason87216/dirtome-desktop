@@ -83,7 +83,14 @@ public partial class MainWindow : Window
 
     private void ModelChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        if (e.OldValue is MainViewModel old)
+        {
+            old.BatchAiRequested -= ShowBatchAi;
+            old.RecycleRequested -= ShowRecycleConfirm;
+        }
         if (e.NewValue is not MainViewModel model) return;
+        model.BatchAiRequested += ShowBatchAi;
+        model.RecycleRequested += ShowRecycleConfirm;
         model.SettingsRequested += (_, _) =>
             new SettingsWindow { Owner = this, DataContext = model.CreateSettingsViewModel() }.ShowDialog();
         model.PropertyChanged += (_, args) =>
@@ -97,6 +104,12 @@ public partial class MainWindow : Window
             }
         };
     }
+
+    private void ShowBatchAi(object? sender, BatchAiViewModel vm) =>
+        new BatchAiDialog { Owner = this, DataContext = vm }.ShowDialog();
+
+    private void ShowRecycleConfirm(object? sender, RecycleConfirmViewModel vm) =>
+        new RecycleConfirmDialog { Owner = this, DataContext = vm }.ShowDialog();
 
     /// <summary>視窗變窄時先縮右欄、再縮左欄，保住中間清單的最小寬度。</summary>
     private void FitColumns(object sender, SizeChangedEventArgs e)

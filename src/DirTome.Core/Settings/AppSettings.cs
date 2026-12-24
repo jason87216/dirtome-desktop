@@ -3,13 +3,21 @@ using System.Text.Json.Serialization;
 
 namespace DirTome.Core.Settings;
 
-public enum AiConnectionMode { ManualPrompt, OpenAiCompatible, Ollama }
+public enum AiConnectionMode { ManualPrompt, OpenAiCompatible, Ollama, LocalAgent }
+
+public enum AiExplanationLevel { FoldersOnly = 1, IncludeFileNames = 2, ReadFilePreview = 3 }
+
+public enum LocalAgentKind { Auto, Antigravity, Claude, Codex, Gemini }
 
 public enum EntrySortField { Name, Modified, Size, Type }
 
 public sealed record AppSettings
 {
     public AiConnectionMode AiMode { get; init; } = AiConnectionMode.ManualPrompt;
+    public AiExplanationLevel AiExplanationLevel { get; init; } = AiExplanationLevel.FoldersOnly;
+    public int FilePreviewLineCount { get; init; } = 3;
+    public LocalAgentKind LocalAgent { get; init; } = LocalAgentKind.Auto;
+    public string? LocalAgentExecutablePath { get; init; }
     public string OpenAiBaseUrl { get; init; } = "https://api.openai.com/v1";
     public string OpenAiModel { get; init; } = "gpt-4o-mini";
     public string OllamaBaseUrl { get; init; } = "http://127.0.0.1:11434";
@@ -23,6 +31,10 @@ public sealed record AppSettings
 
     public bool Equals(AppSettings? other) => other is not null
         && AiMode == other.AiMode
+        && AiExplanationLevel == other.AiExplanationLevel
+        && FilePreviewLineCount == other.FilePreviewLineCount
+        && LocalAgent == other.LocalAgent
+        && LocalAgentExecutablePath == other.LocalAgentExecutablePath
         && OpenAiBaseUrl == other.OpenAiBaseUrl
         && OpenAiModel == other.OpenAiModel
         && OllamaBaseUrl == other.OllamaBaseUrl
@@ -38,6 +50,10 @@ public sealed record AppSettings
     {
         var hash = new HashCode();
         hash.Add(AiMode);
+        hash.Add(AiExplanationLevel);
+        hash.Add(FilePreviewLineCount);
+        hash.Add(LocalAgent);
+        hash.Add(LocalAgentExecutablePath);
         hash.Add(OpenAiBaseUrl);
         hash.Add(OpenAiModel);
         hash.Add(OllamaBaseUrl);
@@ -66,6 +82,8 @@ public sealed class JsonSettingsStore : ISettingsStore
         Converters =
         {
             new JsonStringEnumConverter<AiConnectionMode>(allowIntegerValues: false),
+            new JsonStringEnumConverter<AiExplanationLevel>(allowIntegerValues: false),
+            new JsonStringEnumConverter<LocalAgentKind>(allowIntegerValues: false),
             new JsonStringEnumConverter<EntrySortField>(allowIntegerValues: false)
         }
     };
@@ -89,13 +107,21 @@ public sealed class JsonSettingsStore : ISettingsStore
             Win32.Win32FileMetadata.EnsureNoReparseOrCloud(_path);
             var value = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), Options);
             if (value is { OpenAiBaseUrl: not null, OpenAiModel: not null, OllamaBaseUrl: not null, OllamaModel: not null }
-                && Enum.IsDefined(value.AiMode) && Enum.IsDefined(value.DefaultSortField))
+                && Enum.IsDefined(value.AiMode) && Enum.IsDefined(value.AiExplanationLevel)
+                && Enum.IsDefined(value.LocalAgent) && Enum.IsDefined(value.DefaultSortField))
             {
                 var pinned = value.PinnedFolders is null
                     ? []
                     : value.PinnedFolders.Where(p => !string.IsNullOrWhiteSpace(p))
                         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-                return value with { PinnedFolders = pinned };
+                var agentPath = string.IsNullOrWhiteSpace(value.LocalAgentExecutablePath)
+                    ? null : value.LocalAgentExecutablePath.Trim();
+                return value with
+                {
+                    LocalAgentExecutablePath = agentPath,
+                    PinnedFolders = pinned,
+                    FilePreviewLineCount = Math.Clamp(value.FilePreviewLineCount, 1, 50)
+                };
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }

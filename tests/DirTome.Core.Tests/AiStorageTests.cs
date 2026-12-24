@@ -35,7 +35,7 @@ public class AiStorageTests : RepositoryTest
             cmd.ExecuteNonQuery();
             var upgraded = new SqliteNoteRepository(path);
             cmd.CommandText = "PRAGMA user_version";
-            Assert.Equal(2L, cmd.ExecuteScalar());
+            Assert.Equal(5L, cmd.ExecuteScalar());
             var note = Assert.Single(await upgraded.GetAllNotedItemsAsync());
             Assert.Equal(42, note.ItemId);
             Assert.Equal(12u, note.NtfsVolumeSerial);

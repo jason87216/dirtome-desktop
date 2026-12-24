@@ -13,12 +13,18 @@
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
     </Window.InputBindings>
     <Window.Resources>
-        <!-- 沒有規則說明、也沒有本機線索時，第二行才用 AI 說明補位 -->
+        <!-- 沒有規則說明，或使用者 2 選 1 指定顯示 AI 說明時，第二行顯示 AI 摘要 -->
         <Style x:Key="AiLine" TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
+            <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding AiSummaryLine}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                <DataTrigger Binding="{Binding RuleName, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                <DataTrigger Binding="{Binding ProbeHit, Converter={StaticResource ShowWhen}}" Value="Visible"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding ShowAiSummaryInList}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RuleLine" TargetType="TextBlock" BasedOn="{StaticResource Text.Line}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding ShowAiSummaryInList}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -40,13 +46,18 @@
                         <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}"
                                    VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
-                        <ContentControl x:Name="Light" Grid.Column="2" Focusable="False" Margin="8,0,0,0" Content="{Binding SafetyLight}"
-                                        ContentTemplate="{StaticResource SafetyPill}"
-                                        Visibility="{Binding HasLight, Converter={StaticResource ShowWhen}}" />
+                        <StackPanel x:Name="Light" Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding EffectiveHasLight, Converter={StaticResource ShowWhen}}">
+                            <ContentControl Focusable="False" Content="{Binding EffectiveSafetyLight}"
+                                            ContentTemplate="{StaticResource SafetyPill}" />
+                            <Border Style="{StaticResource Badge}" Margin="4,0,0,0"
+                                    Visibility="{Binding IsUsingAiLight, Converter={StaticResource ShowWhen}}">
+                                <TextBlock Text="{StaticResource Light.AiTag}" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
-                    <TextBlock Style="{StaticResource Text.Line}" Text="{Binding Converter={StaticResource EntrySummary}}"
-                               ToolTip="{Binding Converter={StaticResource EntrySummary}}"
-                               Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ShowWhen}}" />
+                    <TextBlock Style="{StaticResource RuleLine}" Text="{Binding Converter={StaticResource EntrySummary}}"
+                               ToolTip="{Binding Converter={StaticResource EntrySummary}}" />
                     <TextBlock Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
                         <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
                     </TextBlock>
@@ -146,18 +157,42 @@
                         <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
                         <TextBlock Grid.Column="1" Style="{StaticResource HiddenMark}" />
                     </Grid>
-                    <TextBlock Style="{StaticResource Text.Line}"
+                    <TextBlock Style="{StaticResource RuleLine}"
                                Text="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
-                               ToolTip="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}"
-                               Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ShowWhen}}" />
-                    <TextBlock x:Name="AiText" Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
+                               ToolTip="{Binding Converter={StaticResource EntrySummary}, ConverterParameter=Name}" />
+                    <TextBlock Style="{StaticResource AiLine}" ToolTip="{Binding AiSummaryLine}">
                         <Run Text="{StaticResource Entry.Ai}" /><Run Text="{Binding AiSummaryLine, Mode=OneWay}" />
                     </TextBlock>
+                    <StackPanel Margin="0,2,0,0" Visibility="{Binding HasNote, Converter={StaticResource ShowWhen}}">
+                        <TextBlock Style="{StaticResource Text.Line}" Foreground="{StaticResource Accent}" ToolTip="{Binding NoteText}"
+                                   Visibility="{Binding NotePreview, Converter={StaticResource ShowWhen}}">
+                            <Run Text="{StaticResource Entry.NotePrefix}" /><Run Text="{Binding NotePreview, Mode=OneWay}" />
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Tags}" Focusable="False" MaxHeight="24" ClipToBounds="True"
+                                      Visibility="{Binding Tags, Converter={StaticResource ShowWhen}}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Note.Background}" BorderBrush="{StaticResource Note.Border}"
+                                            BorderThickness="1" CornerRadius="10" Padding="8,1" Margin="0,2,5,0">
+                                        <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource Accent}" MaxWidth="140"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource EntryFacts}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <ContentControl Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource StateBadges}" />
-                    <ContentControl x:Name="Light" Focusable="False" Content="{Binding SafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
+                    <StackPanel x:Name="Light" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ContentControl Focusable="False" Content="{Binding EffectiveSafetyLight}" ContentTemplate="{StaticResource SafetyPill}" />
+                        <Border Style="{StaticResource Badge}" Margin="4,0,0,0"
+                                Visibility="{Binding IsUsingAiLight, Converter={StaticResource ShowWhen}}">
+                            <TextBlock Text="{StaticResource Light.AiTag}" />
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
                 <Button x:Name="Pencil" Grid.Column="3" Style="{StaticResource Button.Icon}" HorizontalAlignment="Right" IsTabStop="False"
                         Click="WriteNoteClick" ToolTip="{StaticResource Entry.WriteNote.Tip}"
@@ -173,7 +208,6 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsFolder}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Text" Value="&#xE8B7;" />
-                    <Setter TargetName="AiText" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsHidden}" Value="True">
                     <Setter TargetName="TypeIcon" Property="Opacity" Value="0.5" />
@@ -568,7 +602,7 @@
                     </StackPanel>
                 </DockPanel>
 
-                <!-- 排序與隱藏項目：只在瀏覽資料夾時出現 -->
+                <!-- 排序、隱藏項目與批次問 AI：只在瀏覽資料夾時出現 -->
                 <Grid x:Name="DisplayBar" DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Grid.Style>
                         <Style TargetType="Grid">
@@ -669,7 +703,17 @@
                         </Button>
                     </StackPanel>
                     <!-- 窄的時候先省略提示後半段，筆數仍看得到 -->
-                    <DockPanel Grid.Column="1" HorizontalAlignment="Right" Margin="8,0,2,0">
+                    <DockPanel Grid.Column="1" HorizontalAlignment="Right" Margin="8,0,0,0">
+                        <Button x:Name="BatchAiButton" DockPanel.Dock="Right" Style="{StaticResource Button.Secondary}" FontSize="12" Padding="8,0"
+                                MinHeight="28" Margin="10,0,0,0" Command="{Binding OpenBatchAiCommand}" ToolTip="{StaticResource Batch.Open.Tip}"
+                                AutomationProperties.Name="{StaticResource Batch.Open}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE99A;" FontSize="14" />
+                                <!-- 中間欄較窄時只留圖示 -->
+                                <TextBlock Text="{StaticResource Batch.Open}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding ActualWidth, ElementName=Center, Converter={StaticResource RoomFor}, ConverterParameter=600}" />
+                            </StackPanel>
+                        </Button>
                         <CheckBox x:Name="HiddenToggle" Style="{StaticResource Check}" FontSize="12" IsChecked="{Binding ShowHiddenFiles}"
                                   Content="{StaticResource Hidden.Show}" ToolTip="{StaticResource Hidden.Show.Tip}" />
                         <TextBlock x:Name="HiddenHint" Style="{StaticResource Text.Line}" VerticalAlignment="Center" Margin="8,0,0,0"

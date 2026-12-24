@@ -95,6 +95,7 @@
     <sys:String x:Key="Entry.Hidden">隱藏項目</sys:String>
     <sys:String x:Key="Entry.Facts.Tip">最後修改時間。單一檔案也會顯示大小，資料夾不計算大小</sys:String>
     <sys:String x:Key="Entry.Ai">AI 說明：</sys:String>
+    <sys:String x:Key="Entry.NotePrefix">我的備註：</sys:String>
     <sys:String x:Key="Entry.MissingPath" xml:space="preserve">原本在 </sys:String>
     <sys:String x:Key="Entry.Rebind">重新指定位置</sys:String>
 
@@ -128,7 +129,10 @@
 
     <!-- 右側：我的備註 -->
     <sys:String x:Key="Note.Heading.Text">我的備註</sys:String>
-    <sys:String x:Key="Note.Ownership">只有你能修改，更新用途說明不會動到這裡。</sys:String>
+    <sys:String x:Key="Note.Collapse">收起備註</sys:String>
+    <sys:String x:Key="Note.Save">儲存備註</sys:String>
+    <sys:String x:Key="Note.Clear">清除備註</sys:String>
+    <sys:String x:Key="Note.Clear.Tip">清空這項的個人備註和標籤，不會影響 AI 說明或檔案本身</sys:String>
     <sys:String x:Key="Note.Placeholder">這是什麼？為什麼留著？寫給以後的自己看</sys:String>
     <sys:String x:Key="Note.SaveFailed">這次沒有存成功，你寫的內容還在，請再試一次。</sys:String>
     <sys:String x:Key="Note.Retry">重試</sys:String>
@@ -137,7 +141,6 @@
     <sys:String x:Key="Note.NewTag.Placeholder">自己取一個，按 Enter 加入</sys:String>
     <sys:String x:Key="Note.NewTag.Add">加入標籤</sys:String>
     <sys:String x:Key="Note.RemoveTag">移除這個標籤</sys:String>
-    <sys:String x:Key="Note.LocalOnly">備註只存在這台電腦的 DirTome 裡，不會在你的資料夾放任何檔案。</sys:String>
     <sys:String x:Key="Note.Shortcut">Ctrl+Enter 儲存並寫下一項</sys:String>
 
     <!-- 右側：用途說明 -->
@@ -145,6 +148,8 @@
     <sys:String x:Key="Purpose.FileOnly">自動說明只會介紹常見的資料夾，單一檔案要請 AI 幫忙說明，或自己寫備註。</sys:String>
     <sys:String x:Key="Purpose.Source.Rules">來自說明資料庫</sys:String>
     <sys:String x:Key="Purpose.Source.Probe">來自本機比對</sys:String>
+    <sys:String x:Key="Purpose.Source.Ai">來自 AI 說明</sys:String>
+    <sys:String x:Key="Purpose.Source.Both">說明資料庫＋AI 補充</sys:String>
     <sys:String x:Key="Purpose.Inherited">以下是上層資料夾的說明</sys:String>
     <sys:String x:Key="Purpose.Details">詳細說明</sys:String>
     <sys:String x:Key="Purpose.IfDeleted">如果刪掉會怎樣</sys:String>
@@ -154,7 +159,6 @@
     <sys:String x:Key="Purpose.Probe.install_location">和這個軟體登記的安裝位置相同。</sys:String>
     <sys:String x:Key="Purpose.Probe.name_or_publisher">名稱和這個已安裝的軟體或發行者相同。</sys:String>
     <sys:String x:Key="Purpose.Probe.Unknown">和這台電腦上已安裝的軟體相符。</sys:String>
-    <sys:String x:Key="Purpose.Probe.Disclaimer">這只是比對出來的線索，可能不準，也不會影響安全燈號。</sys:String>
     <sys:String x:Key="Purpose.Parent">上層資料夾</sys:String>
     <sys:String x:Key="Parent.Whole">它是「{0}」的一部分，要處理時請以上層整包為準。</sys:String>
     <sys:String x:Key="Parent.Inside">它在「{0}」裡面，說明資料庫沒有單獨介紹這一層。</sys:String>
@@ -164,27 +168,31 @@
     <sys:String x:Key="Ai.Ask.File">請 AI 說明這個檔案</sys:String>
     <sys:String x:Key="Ai.Ask.More">請 AI 補充說明</sys:String>
     <sys:String x:Key="Ai.Ask.Tip">先讓你看過、改過要問的內容，不會馬上送出</sys:String>
-    <sys:String x:Key="Ai.LightNotice">安全燈號只由說明資料庫判斷，不受 AI 影響。</sys:String>
 
     <sys:String x:Key="Ai.Record.Heading">AI 說明</sys:String>
-    <sys:String x:Key="Ai.Record.Disclaimer">（僅供參考，不會改動安全燈號或你的備註）</sys:String>
     <sys:String x:Key="Ai.Record.Source">來源：</sys:String>
     <sys:String x:Key="Ai.Record.Model">模型：</sys:String>
     <sys:String x:Key="Ai.Record.Updated">更新時間：</sys:String>
     <sys:String x:Key="Ai.Record.AskAgain">重新問 AI</sys:String>
     <sys:String x:Key="Ai.Record.Remove">移除 AI 說明</sys:String>
     <sys:String x:Key="Ai.Record.Remove.Tip">只移除這段 AI 說明，你的備註和檔案都不會變動</sys:String>
+    <sys:String x:Key="Ai.Choose.Purpose">主畫面清單顯示</sys:String>
+    <sys:String x:Key="Ai.Choose.Rules">說明資料庫</sys:String>
+    <sys:String x:Key="Ai.Choose.Ai">AI 說明</sys:String>
+    <sys:String x:Key="Ai.Choose.Light">燈號來源（僅層級 3 可切換）</sys:String>
+    <sys:String x:Key="Ai.Choose.LightRules">規則判斷</sys:String>
+    <sys:String x:Key="Ai.Choose.LightAi">AI 推測</sys:String>
     <sys:String x:Key="AiSource.ManualPaste">手動貼回</sys:String>
     <sys:String x:Key="AiSource.OpenAiCompatible">OpenAI 相容服務</sys:String>
     <sys:String x:Key="AiSource.Ollama">本機 Ollama</sys:String>
+    <sys:String x:Key="AiSource.LocalAgent">本機 AI 助理</sys:String>
 
     <sys:String x:Key="Ai.Panel.Heading">問 AI</sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.Before">附帶這個文字檔的前 </sys:String>
+    <sys:String x:Key="Ai.Panel.Preview.After"> 行（僅這次）</sys:String>
     <sys:String x:Key="Ai.Panel.Close">關閉提問</sys:String>
     <sys:String x:Key="Ai.Panel.Prompt">要問的內容，可以先修改</sys:String>
     <sys:String x:Key="Ai.Panel.Preparing">正在整理提問內容…</sys:String>
-    <sys:String x:Key="Ai.Panel.Privacy">預設不會讀取檔案內容，也不會帶入你的個人備註與標籤；複製或送出前，請先確認檔名、路徑與列出的子項目名稱是否含私人資訊。</sys:String>
-    <sys:String x:Key="Ai.Panel.Destination.OpenAiCompatible">按下送出後，上面的內容會傳到你在「程式設定」填的 OpenAI 相容服務。</sys:String>
-    <sys:String x:Key="Ai.Panel.Destination.Ollama">按下送出後，上面的內容會交給你在「程式設定」填的 Ollama。</sys:String>
     <sys:String x:Key="Ai.Panel.Send">送出給 AI 說明</sys:String>
     <sys:String x:Key="Ai.Panel.Copy">複製提問文字</sys:String>
     <sys:String x:Key="Ai.Panel.Thinking">AI 正在思考… 關閉提問就會取消。</sys:String>
@@ -225,6 +233,7 @@
     <sys:String x:Key="Light.Yellow">要留意</sys:String>
     <sys:String x:Key="Light.Green">會自動重建</sys:String>
     <sys:String x:Key="Light.White">還不清楚</sys:String>
+    <sys:String x:Key="Light.AiTag">AI 推測</sys:String>
 
     <!-- 燈號原因：規則判斷 17 種，加上瀏覽時的 3 種狀態 -->
     <sys:String x:Key="Reason.HARD_PROTECTED">這是電腦的重要位置，請保留原樣。</sys:String>
@@ -274,6 +283,20 @@
     <sys:String x:Key="Settings.Ai.Description">遇到不認識的檔案或資料夾時，要怎麼問 AI。</sys:String>
     <sys:String x:Key="Settings.Ai.Manual">免金鑰手動複製（預設）</sys:String>
     <sys:String x:Key="Settings.Ai.Manual.Description">複製整理好的提問，貼到你常用的 AI 網頁，再把回答貼回來。不用申請任何東西。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent">本機 AI 助理（CLI 工具，免金鑰）</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Description">直接呼叫你電腦裡已安裝並登入的命令列助理（Antigravity、Claude Code、Codex、Gemini CLI），免複製貼上，也不會開放它修改檔案。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Choice">要呼叫的本機助理</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Auto">自動偵測</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Antigravity">Antigravity (agy)</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Claude">Claude Code</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Codex">Codex</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Gemini">Gemini CLI</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Hint">自動偵測會依序尋找 Antigravity、Claude Code、Codex 與 Gemini CLI。按下方「測試連線」可確認本機狀態。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath">手動指定執行檔路徑（選填）</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Placeholder">留空時自動從系統 PATH 尋找</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.CustomPath.Hint">如果工具裝在自訂位置，可直接貼上 .exe 或 .cmd 路徑。</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Pick">選擇執行檔…</sys:String>
+    <sys:String x:Key="Settings.Ai.LocalAgent.Clear">清除</sys:String>
     <sys:String x:Key="Settings.Ai.OpenAi">OpenAI 相容 API（自備金鑰）</sys:String>
     <sys:String x:Key="Settings.Ai.OpenAi.Description">用你自己申請的金鑰直接提問，回答會自動存好。費用由服務商向你收取。</sys:String>
     <sys:String x:Key="Settings.Ai.Ollama">本機 Ollama</sys:String>
@@ -290,6 +313,15 @@
     <sys:String x:Key="Settings.Ai.Key.Notice">金鑰絕不寫入設定檔或資料庫。</sys:String>
     <sys:String x:Key="Settings.Ai.Test">測試連線</sys:String>
     <sys:String x:Key="Settings.Ai.Testing">正在測試連線…</sys:String>
+    <sys:String x:Key="Settings.Ai.Level">AI 解釋範圍（三個層級）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly">層級 1：只解釋資料夾（預設）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.FoldersOnly.Description">批次問 AI 只整理資料夾；單一檔案需要時仍可手動點「問 AI」（僅送檔名）。</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames">層級 2：資料夾與檔案名稱，不讀取內容</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.IncludeFileNames.Description">批次問 AI 一併整理裡面的檔案名稱，但絕不讀取任何檔案內容。</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview">層級 3：允許讀取純文字開頭幾行（自動屏蔽敏感檔）</sys:String>
+    <sys:String x:Key="Settings.Ai.Level.ReadFilePreview.Description">自動略過 .env、金鑰、憑證、二進位與雲端檔。直連模式（本機助理／Ollama／API）單筆與批次都能直接附帶前幾行；手動複製模式為防外洩，批次不帶內容、僅單獨問檔案時可勾選預覽。</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines">開頭讀取行數（1–50）</sys:String>
+    <sys:String x:Key="Settings.Ai.Lines.Hint">行（預設 3 行，多數文件前幾行即為標題，較不易觸及敏感內容）</sys:String>
 
     <sys:String x:Key="Settings.Rules.Heading">用途說明資料庫</sys:String>
     <sys:String x:Key="Settings.Rules.Description">常見資料夾的用途說明和安全燈號都來自這裡（規則庫）。</sys:String>
@@ -306,10 +338,113 @@
     <sys:String x:Key="Settings.Rules.Reset">恢復預設</sys:String>
     <sys:String x:Key="Settings.Rules.Reload">立即重新載入</sys:String>
     <sys:String x:Key="Settings.Rules.Hint">「立即重新載入」會馬上套用上面的選擇。下次開啟也要沿用，請再按「儲存設定」。</sys:String>
+    <sys:String x:Key="Settings.Rules.Update">檢查並更新說明資料庫</sys:String>
+    <sys:String x:Key="Settings.Rules.Updating">正在檢查並驗證線上更新…</sys:String>
+    <sys:String x:Key="Settings.Rules.Update.Hint">線上更新會先驗證官方數位簽章，通過後才會自動套用；未通過或無法驗證時，現有資料不會更動。</sys:String>
+
+    <sys:String x:Key="Settings.Agent.Heading">AI Agent 與命令列（CLI）</sys:String>
+    <sys:String x:Key="Settings.Agent.Description">讓 Codex、Claude 等 AI 助理在這台電腦上用文字指令幫你查備註、認識資料夾，並寫下 AI 說明。</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli">命令列工具（dirtome.exe）</sys:String>
+    <sys:String x:Key="Settings.Agent.Cli.Path">命令列工具位置</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill">助理技能說明（SKILL.md）</sys:String>
+    <sys:String x:Key="Settings.Agent.Skill.Path">助理技能說明位置</sys:String>
+    <sys:String x:Key="Settings.Agent.Found">已找到</sys:String>
+    <sys:String x:Key="Settings.Agent.NotFound">未找到</sys:String>
+    <sys:String x:Key="Settings.Agent.NoPath">尚未偵測到</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy">複製給 Agent 的接入提示</sys:String>
+    <sys:String x:Key="Settings.Agent.Copy.Tip">複製一段說明文字，貼到 AI 助理的對話裡，它就知道怎麼使用 DirTome</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenCli">開啟命令列資料夾</sys:String>
+    <sys:String x:Key="Settings.Agent.OpenSkill">開啟技能檔資料夾</sys:String>
+    <sys:String x:Key="Settings.Agent.Notice">接入提示會要求助理不刪除、不搬移檔案，未經你同意也不改個人備註。助理讀到的檔名和備註，可能會傳到它所屬的 AI 服務。</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt">查看接入提示內容</sys:String>
+    <sys:String x:Key="Settings.Agent.Prompt.Text">接入提示內容</sys:String>
 
     <sys:String x:Key="Settings.Data.Heading">本機資料位置</sys:String>
-    <sys:String x:Key="Settings.Data.Description">備註、標籤和 AI 說明都存在這台電腦，不會在你的資料夾放任何檔案。只有你按下「送出給 AI 說明」時，提問內容才會傳給你設定的服務。</sys:String>
+    <sys:String x:Key="Settings.Data.Description">備註、標籤和 AI 說明都存在這台電腦。</sys:String>
     <sys:String x:Key="Settings.Data.Folder">資料夾</sys:String>
     <sys:String x:Key="Settings.Data.Database">資料庫檔案</sys:String>
     <sys:String x:Key="Settings.Data.Open">開啟資料夾</sys:String>
+    <sys:String x:Key="Settings.Notice.Heading">隱私、安全與注意事項</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders">不污染你的資料夾</sys:String>
+    <sys:String x:Key="Settings.Notice.Folders.Text">備註、標籤與 AI 說明都集中存在這台電腦的 DirTome 資料夾，不會在你瀏覽的地方塞入隱藏檔或 desktop.ini。</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes">個人備註獨立保管</sys:String>
+    <sys:String x:Key="Settings.Notice.Notes.Text">個人備註只有你能修改；更新說明資料庫或使用 AI 說明，都不會覆蓋你的備註。</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai">AI 說明與比對僅供參考</sys:String>
+    <sys:String x:Key="Settings.Notice.Ai.Text">AI 說明和比對出來的線索可能不準，不會影響安全燈號，也不會自動刪除或搬移檔案。安全燈號只依說明資料庫的規則判斷。</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy">三層解釋與檔案隱私</sys:String>
+    <sys:String x:Key="Settings.Notice.Privacy.Text">預設只說明資料夾、不讀檔案內容，也不會帶入你的個人備註與標籤。開啟層級 3 時，系統會自動跳過 .env、金鑰、憑證、二進位與雲端檔，並遮住常見個資與金鑰（檔案節錄不存進歷史紀錄）；手動複製模式在批次匯出時永遠不帶檔案內容，只有單獨問一個檔案時才允許逐次勾選預覽。&#x0a;按下送出後，提問內容會交給你在這裡選的 AI 服務或本機助理，資料流向依該服務而定；複製或送出前，請先確認沒有不想讓 AI 看到的內容。</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety">瀏覽與回收安全</sys:String>
+    <sys:String x:Key="Settings.Notice.Safety.Text">不會進入捷徑連結的資料夾（Symlink／Junction），不會因為開啟檔案而觸發 OneDrive 雲端下載。移到資源回收筒一次只處理一個項目，無法進回收筒就直接中止；系統核心資料夾一律禁止移除。</sys:String>
+
+    <!-- 批次問 AI -->
+    <sys:String x:Key="Batch.Open">批次問 AI</sys:String>
+    <sys:String x:Key="Batch.Open.Tip">匯出這個資料夾的內部結構給 AI，並把回覆批次存成各檔案的 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Open.Selected">批次問 AI（含子項目）</sys:String>
+    <sys:String x:Key="Batch.Open.Selected.Tip">匯出選取的資料夾和裡面的項目給 AI，並把回覆批次存成各檔案的 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Title">批次問 AI</sys:String>
+    <sys:String x:Key="Batch.Target">正在整理的資料夾：</sys:String>
+    <sys:String x:Key="Batch.Target.Path">資料夾位置</sys:String>
+
+    <sys:String x:Key="Batch.Step1">步驟 1　匯出資料夾結構給 AI</sys:String>
+    <sys:String x:Key="Batch.Step1.Description">已自動整理裡面的項目名稱。複製後貼到你常用的 AI，或直接交給已接上的 AI 整理。</sys:String>
+    <sys:String x:Key="Batch.SkipExplained">只整理還沒有說明的項目</sys:String>
+    <sys:String x:Key="Batch.SkipExplained.Tip">已經有 AI 說明的項目就不再問一次</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles">一併整理檔案名稱</sys:String>
+    <sys:String x:Key="Batch.IncludeFiles.Tip">勾選後清單會重新整理，一併整理裡面的單一檔案</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Before">附帶文字檔前 </sys:String>
+    <sys:String x:Key="Batch.IncludePreview.After"> 行（自動跳過敏感檔）</sys:String>
+    <sys:String x:Key="Batch.IncludePreview.Tip">僅直連模式且開啟層級 3 時提供；自動略過 .env、金鑰、二進位與雲端檔</sys:String>
+    <sys:String x:Key="Batch.Refresh">重新整理清單</sys:String>
+    <sys:String x:Key="Batch.PrevBatch">上一批</sys:String>
+    <sys:String x:Key="Batch.NextBatch">下一批</sys:String>
+    <sys:String x:Key="Batch.Copy">複製提問文字</sys:String>
+    <sys:String x:Key="Batch.SaveAs">另存成文字檔…</sys:String>
+    <sys:String x:Key="Batch.AskDirect">直接送給 AI 整理</sys:String>
+    <sys:String x:Key="Batch.Prompt">提問文字，可以先修改</sys:String>
+    <sys:String x:Key="Batch.Prompt.Placeholder">正在整理這個資料夾的檔案與資料夾名稱…</sys:String>
+
+    <sys:String x:Key="Batch.Step2">步驟 2　匯入 AI 回覆</sys:String>
+    <sys:String x:Key="Batch.Step2.Description">把 AI 的回覆貼回來，先預覽、確認沒問題再寫入。</sys:String>
+    <sys:String x:Key="Batch.Reply">AI 的回覆</sys:String>
+    <sys:String x:Key="Batch.Reply.Placeholder">把 AI 回傳的 JSON 或完整回覆貼在這裡，前後有其他文字也沒關係</sys:String>
+    <sys:String x:Key="Batch.Load">從檔案載入回覆…</sys:String>
+    <sys:String x:Key="Batch.Preview">解析並預覽</sys:String>
+    <sys:String x:Key="Batch.Overwrite">覆蓋已有的 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Overwrite.Tip">沒有勾選時，已經有 AI 說明的項目會保留原本的內容。不論有沒有勾選，都不會動到你的個人備註</sys:String>
+    <sys:String x:Key="Batch.Preview.Heading">預覽結果</sys:String>
+    <sys:String x:Key="Batch.Preview.SelfFolder">（目前選定的資料夾）</sys:String>
+    <sys:String x:Key="Batch.Preview.Nameless">（沒有名稱的項目）</sys:String>
+    <sys:String x:Key="Batch.Preview.Existing">原本的說明：</sys:String>
+    <sys:String x:Key="Batch.Status.ReadyNew">將新增</sys:String>
+    <sys:String x:Key="Batch.Status.ReadyOverwrite">將覆蓋 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Status.SkippedExisting">保留原說明</sys:String>
+    <sys:String x:Key="Batch.Status.UnmatchedPath">找不到項目</sys:String>
+    <sys:String x:Key="Batch.Status.Unknown">已略過</sys:String>
+
+    <sys:String x:Key="Batch.Busy.Export">正在整理資料夾結構…</sys:String>
+    <sys:String x:Key="Batch.Busy.Ask">正在等 AI 回覆… 關閉視窗就會取消。</sys:String>
+    <sys:String x:Key="Batch.Busy.Preview">正在比對 AI 回覆和資料夾裡的項目…</sys:String>
+    <sys:String x:Key="Batch.Busy.Commit">正在寫入 AI 說明…</sys:String>
+    <sys:String x:Key="Batch.Commit">寫入 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Commit.Count">寫入 {0} 筆 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Commit.Done">已寫入 AI 說明</sys:String>
+    <sys:String x:Key="Batch.Close">關閉</sys:String>
+    <sys:String x:Key="Batch.Close.Tip">關閉（Esc）</sys:String>
+
+    <!-- 移至資源回收筒 -->
+    <sys:String x:Key="Recycle.Title">移至資源回收筒</sys:String>
+    <sys:String x:Key="Recycle.Open">移至資源回收筒</sys:String>
+    <sys:String x:Key="Recycle.Open.Tip">先讓你確認備註和影響，不會馬上移走</sys:String>
+    <sys:String x:Key="Recycle.Note.Heading">你為這個項目寫過備註，請先確認是否還要留著</sys:String>
+    <sys:String x:Key="Recycle.Cloud">這個位置在雲端同步資料夾裡，移至資源回收筒後，其他裝置上的檔案也可能會一起不見。</sys:String>
+    <sys:String x:Key="Recycle.Program">這看起來是已安裝軟體的程式檔案，直接移除可能讓軟體異常，建議改用 Windows 解除安裝。</sys:String>
+    <sys:String x:Key="Recycle.Item">要移走的項目</sys:String>
+    <sys:String x:Key="Recycle.Path">完整路徑</sys:String>
+    <sys:String x:Key="Recycle.Red">這個項目建議保留。移走後可能讓電腦或軟體出問題，或失去找不回來的資料。</sys:String>
+    <sys:String x:Key="Recycle.NoInfo">說明資料庫沒有寫到移走它的影響，請先確認你認得這個項目。</sys:String>
+    <sys:String x:Key="Recycle.Promise">只會移至 Windows 資源回收筒；如果這個磁碟不支援回收筒，DirTome 會自動停止，不會永久刪除。</sys:String>
+    <sys:String x:Key="Recycle.Uninstall">開啟系統解除安裝</sys:String>
+    <sys:String x:Key="Recycle.Confirm">移至資源回收筒</sys:String>
+    <sys:String x:Key="Recycle.Cancel">取消</sys:String>
+    <sys:String x:Key="Recycle.Busy">正在移至資源回收筒，請稍候…</sys:String>
 </ResourceDictionary>

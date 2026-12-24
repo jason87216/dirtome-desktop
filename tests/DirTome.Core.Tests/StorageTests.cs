@@ -6,7 +6,7 @@ namespace DirTome.Core.Tests;
 public abstract class RepositoryTest : IDisposable
 {
     protected string Root { get; } = Path.Combine(AppContext.BaseDirectory, "sandbox-" + Guid.NewGuid().ToString("N"));
-    protected string Database => Path.Combine(Root, "notes.db");
+    protected string Database => Path.Combine(Root, "data", "notes.db");
     protected SqliteNoteRepository Notes { get; }
 
     protected RepositoryTest() => Notes = new(Database);
@@ -27,15 +27,15 @@ public class StorageTests : RepositoryTest
     [Fact]
     public async Task SchemaMigrationIsIdempotentAndRejectsFutureVersions()
     {
-        Assert.Equal(2L, Scalar("PRAGMA user_version"));
+        Assert.Equal(5L, Scalar("PRAGMA user_version"));
         Assert.Equal("wal", Scalar("PRAGMA journal_mode"));
-        Assert.Equal(3L, Scalar("SELECT count(*) FROM sqlite_master WHERE type='table'"));
+        Assert.Equal(4L, Scalar("SELECT count(*) FROM sqlite_master WHERE type='table'"));
         await Notes.UpsertNoteAsync("D:/stored", AtlasItemType.File, "留著", []);
         var reopened = new SqliteNoteRepository(Database);
         Assert.Equal("留著", (await reopened.GetNoteByPathAsync("D:/stored"))?.NoteText);
-        Scalar("PRAGMA user_version = 3");
+        Scalar("PRAGMA user_version = 6");
         Assert.Throws<InvalidDataException>(() => new SqliteNoteRepository(Database));
-        Assert.Equal(3L, Scalar("PRAGMA user_version"));
+        Assert.Equal(6L, Scalar("PRAGMA user_version"));
     }
 
     [Fact]

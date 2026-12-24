@@ -82,12 +82,17 @@ public static class RuleBundleLoader
         var full = Path.GetFullPath(path);
         Win32FileMetadata.EnsureNoReparseOrCloud(full);
         using var input = File.OpenRead(full);
+        return ReadGzip(input, path);
+    }
+
+    internal static RuleBundleLoadResult ReadGzip(Stream input, string path)
+    {
         if (input.Length is < 18 or > MaxCompressed) throw new InvalidDataException("規則包大小不符。");
         Span<byte> trailer = stackalloc byte[4];
         input.Seek(-4, SeekOrigin.End);
         input.ReadExactly(trailer);
         input.Position = 0;
-        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress, leaveOpen: true);
         using var output = new MemoryStream();
         var buffer = new byte[65536];
         int read;

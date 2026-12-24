@@ -23,6 +23,19 @@ public sealed class PlatformShellService : IPlatformShellService
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
+    public string? SaveFile(string defaultFileName, string? filter = null)
+    {
+        var dialog = new SaveFileDialog
+        {
+            FileName = defaultFileName, OverwritePrompt = true, DereferenceLinks = false
+        };
+        if (filter != null) dialog.Filter = filter;
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    public void OpenUninstallSettings() =>
+        Process.Start(new ProcessStartInfo("ms-settings:appsfeatures") { UseShellExecute = true });
+
     public void OpenInExplorer(string path, bool selectFile = false)
     {
         if (Win32FileMetadata.Read(path) is not { IsReparsePoint: false, IsCloudPlaceholder: false } info

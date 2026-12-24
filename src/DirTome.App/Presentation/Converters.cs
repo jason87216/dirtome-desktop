@@ -114,6 +114,7 @@ public sealed class EntrySummaryConverter : OneWayConverter
         if (entry.Snapshot.Evaluation.InheritedFrom != null) return Texts.Format("Entry.Inherited", entry.RuleName ?? "");
         if (!string.IsNullOrEmpty(entry.RuleName))
             return parameter is "Name" || string.IsNullOrEmpty(entry.Purpose) ? entry.RuleName : entry.Purpose;
+        if (!string.IsNullOrEmpty(entry.AiSummaryLine)) return null;
         return entry.ProbeHit is { } hit ? Texts.Format("Entry.Probe", hit.DisplayName) : null;
     }
 }
@@ -140,6 +141,14 @@ public sealed class DisplayPathConverter : OneWayConverter
 {
     public override object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         (value as string)?.Replace('/', '\\');
+}
+
+/// <summary>[相對路徑, 名稱]：兩者相同（就在最上層）時不顯示路徑，避免同一個名稱出現兩次。</summary>
+public sealed class PathBesideNameConverter : OneWayMultiConverter
+{
+    public override object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [string { Length: > 0 } path, string name] && !path.Equals(name, StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible : Visibility.Collapsed;
 }
 
 /// <summary>[標籤, 已貼上的標籤]：是否已選。</summary>
